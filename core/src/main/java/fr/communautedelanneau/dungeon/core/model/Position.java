@@ -1,3 +1,5 @@
+package fr.communautedelanneau.dungeon.core.model
+
 public final class Position {
     private final int x;
     private final int y;
