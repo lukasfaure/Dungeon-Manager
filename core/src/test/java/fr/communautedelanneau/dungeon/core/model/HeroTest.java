@@ -1,16 +1,13 @@
-package fr.communautedelanneau.dungeon.core.model.hero;
+package fr.communautedelanneau.dungeon.core.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
-import static org.mockito.Mockito.*;
+import org.junit.jupiter.api.Test;
+import static org.mockito.Mockito.mock;
 
-import fr.communautedelanneau.dungeon.core.model.hero.*;
-import fr.communautedelanneau.dungeon.core.model.Cell;
+import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
+import fr.communautedelanneau.dungeon.core.model.hero.Gimli;
 
 
 class HeroTest{
