@@ -1,5 +1,5 @@
 package fr.communautedelanneau.dungeon.core.model.monster;
 
-public abstract Class Monster {
+public abstract class Monster {
 
 }

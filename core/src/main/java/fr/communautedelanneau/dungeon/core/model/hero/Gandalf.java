@@ -1,10 +1,10 @@
 package fr.communautedelanneau.dungeon.core.model.hero;
 
-import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.core.model.Cell;
 
-public class Gimli extends Hero{
+public class Gandalf extends Hero{
 
-    public Gimli(Cell cell){
+    public Gandalf(Cell cell){
         super(150,cell);
     }
 
@@ -15,7 +15,7 @@ public class Gimli extends Hero{
 
     @Override
     public void applyDamage(int damage) {
-        setHealth(Math.max(0, getHealth() - (damage*0.7)));
+        setHp(Math.max(0, getHp() - (int)(damage*0.7)));
     }
     
 }

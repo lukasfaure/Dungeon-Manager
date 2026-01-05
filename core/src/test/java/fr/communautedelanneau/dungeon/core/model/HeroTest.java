@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.*;
 
 import fr.communautedelanneau.dungeon.core.model.hero.*;
 import fr.communautedelanneau.dungeon.core.model.Cell;
@@ -22,19 +22,17 @@ class HeroTest{
     }
 
     @Test
-    @DisplayName("Gimli : Réduction de dégâts de 30% (reçoit 70%)")
     void testGimliSpecialCapacity() {
         Gimli gimli = new Gimli(mockCell); // Initialisé à 200 PV
         
-        // Dégâts reçus : 100 -> infligés réellement : 100 * 0.7 = 70
+        // Dégâts reçus : 100 -> infligés réellement : 100 * 0.5 = 50
         gimli.applyDamage(100);
         
-        assertEquals(130, gimli.getHp(), "Gimli devrait avoir 80 PV (150 - 70)");
+        assertEquals(150, gimli.getHp(), "Gimli devrait avoir 150 PV (200 - 50)");
         assertEquals(50, gimli.attack(), "L'attaque de Gimli doit être de 100");
     }
 
     @Test
-    @DisplayName("Aragorn : Statistiques et dégâts normaux")
     void testAragornStats() {
         Aragorn aragorn = new Aragorn(mockCell); // Initialisé à 100 PV
         
@@ -45,7 +43,6 @@ class HeroTest{
     }
 
     @Test
-    @DisplayName("Vérification de la mort (PV à 0)")
     void testHeroDeath() {
         Aragorn aragorn = new Aragorn(mockCell);
         aragorn.applyDamage(200); // Dégâts supérieurs aux PV

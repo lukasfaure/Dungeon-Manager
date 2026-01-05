@@ -2,7 +2,7 @@ package fr.communautedelanneau.dungeon.core.model.hero;
 
 import fr.communautedelanneau.dungeon.core.model.Cell;
 
-public abstract Class Hero {
+public abstract class Hero {
     private int hp;
     private Cell cell;
 
@@ -27,7 +27,7 @@ public abstract Class Hero {
         this.hp = hp;
     }
 
-    public Position getCell(){
+    public Cell getCell(){
         return cell;
     }
 
