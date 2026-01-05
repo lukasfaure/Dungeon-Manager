@@ -33,6 +33,4 @@ public abstract Class Hero {
         this.position=position;
     }
 
-    public abstract Hero copy();
-
 }
