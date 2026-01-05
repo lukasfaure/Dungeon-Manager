@@ -4,8 +4,8 @@ import fr.communautedelanneau.dungeon.core.model.Position;
 
 public class Gimli extends Hero{
 
-    public Gimli(Position position){
-        super(150,position);
+    public Gimli(Cell cell){
+        super(150,cell);
     }
 
     @Override

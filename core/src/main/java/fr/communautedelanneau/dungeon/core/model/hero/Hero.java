@@ -1,12 +1,14 @@
 package fr.communautedelanneau.dungeon.core.model.hero;
 
+import fr.communautedelanneau.dungeon.core.model.Cell;
+
 public abstract Class Hero {
     private int hp;
-    private Position position;
+    private Cell cell;
 
-    public Hero(int hp,Position position){
+    public Hero(int hp,Cell cell){
         this.hp=hp;
-        this.position=position;
+        this.cell=cell;
     }
 
     public abstract void applyDamage(int damage);
@@ -21,16 +23,15 @@ public abstract Class Hero {
         return hp;
     }
 
-    public void setHp(int health) {
+    public void setHp(int hp) {
         this.hp = hp;
     }
 
-    public Position getPosition(){
-        return position;
+    public Position getCell(){
+        return cell;
     }
 
-    public void setPosition(Position position){
-        this.position=position;
+    public void setCell(Cell cell){
+        this.cell=cell;
     }
-
 }
