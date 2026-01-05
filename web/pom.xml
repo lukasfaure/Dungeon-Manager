@@ -38,7 +38,7 @@
         <artifactId>exec-maven-plugin</artifactId>
         <version>3.3.0</version>
         <configuration>
-          <mainClass>fr.telco.dungeon.web.WebServer</mainClass>
+          <mainClass>fr.communautedelanneau.dungeon.web.WebServer</mainClass>
         </configuration>
       </plugin>
     </plugins>
