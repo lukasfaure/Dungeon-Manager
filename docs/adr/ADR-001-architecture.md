@@ -143,8 +143,25 @@ La persistance est isolée derrière :
 Le format JSON est retenu pour sa simplicité, sa lisibilité et sa compatibilité avec l’interface Web.
 
 ---
+### 9) Commandes TUI via le pattern Command
+Le module `tui` implémente les actions utilisateur (ex. `show`, `place`, `remove`, `addmonster`, `quit`) via le pattern **Command**.
 
-### 9) Principes et patterns retenus
+Décision :
+- chaque commande utilisateur est représentée par une classe dédiée implémentant l’interface `Command` ;
+- `CommandParser` transforme une ligne saisie en instance de `Command` ;
+- `TuiController` exécute la commande via `Command.execute()` ;
+- les commandes appellent le moteur uniquement via `GameFacade` (aucune logique métier dans le module `tui`).
+
+Objectifs :
+- éviter un `switch` centralisé qui grossit au fil des fonctionnalités ;
+- faciliter l’ajout de nouvelles commandes sans modifier la boucle principale ;
+- améliorer la lisibilité (une responsabilité par classe) ;
+- maintenir un couplage faible entre l’interface terminal et le moteur.
+
+Conséquence :
+- l’ajout d’une commande se fait par ajout d’une nouvelle classe (ex. `PlaceCommand`) et l’enregistrement correspondant dans `CommandParser`.
+
+### 10) Principes et patterns retenus
 - **GRASP**
   - Controller : `GameFacade`
   - Information Expert : `Dungeon`, `Grid`, `Cell`
@@ -200,7 +217,6 @@ Option non retenue.
 
 ## Liens
 - Règles : `docs/RULES.md`
-- Modèle de domaine : `docs/adr/ADR-002-domain-model.md`
 - Diagramme de classes : `docs/uml/class-diagram.puml`
 
 ## Date
