@@ -1,8 +1,9 @@
 package fr.communautedelanneau.dungeon.core.model.monster;
 
 public class Urukhai extends Monster {
-    public UrukHai() {
-        super(80, 1, 20); 
+
+    public Urukhai() {
+         super(80, 1, 20); 
     }
 
     @Override

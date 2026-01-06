@@ -1,11 +1,12 @@
 package fr.communautedelanneau.dungeon.core.model;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import fr.communautedelanneau.dungeon.core.model.monster.*;
+import fr.communautedelanneau.dungeon.core.model.monster.Goblin;
+import fr.communautedelanneau.dungeon.core.model.monster.Nazgul;
+import fr.communautedelanneau.dungeon.core.model.monster.Urukhai;
 
 class MonsterTest{
     @Test
@@ -20,7 +21,7 @@ class MonsterTest{
 
     @Test
     void testUrukhaiDamageReduction() {
-        UrukHai uruk = new Urukhai();
+        Urukhai uruk = new Urukhai();
         // L'Uruk-Hai a 80 HP et réduit les dégâts de 2.
         // On lui inflige 10 -> il devrait recevoir 10 - 2 = 8.
         uruk.applyDamage(10);
