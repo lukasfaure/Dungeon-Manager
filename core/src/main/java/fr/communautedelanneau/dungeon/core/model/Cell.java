@@ -20,10 +20,6 @@ public class Cell {
         return position; 
     }
 
-    public void setPosition(Position position) { 
-        this.position=position; 
-    }
-
     public Tile getTile() { 
         return tile; 
     }

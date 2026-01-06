@@ -9,11 +9,24 @@ public abstract class Hero {
     public Hero(int hp,Cell cell){
         this.hp=hp;
         this.cell=cell;
+        if (this.cell != null) {
+            this.cell.setHero(this);
+        }
     }
 
     public abstract void applyDamage(int damage);
 
     public abstract int attack();
+
+    public void moveTo(Cell newCell) {
+        if (this.cell != null) {
+            this.cell.setHero(null);
+        }
+        this.cell = newCell;
+        if (this.cell != null) {
+            this.cell.setHero(this);
+        }
+    }
 
     public boolean isDead() {
         return hp <= 0;
