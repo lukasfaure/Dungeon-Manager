@@ -1,4 +1,5 @@
 package fr.communautedelanneau.dungeon.core.model.tile;
+import fr.communautedelanneau.dungeon.core.model.visitor.TileVisitor;
 
 public class EntryTile implements Tile {
 
@@ -26,6 +27,6 @@ public class EntryTile implements Tile {
 
     @Override
     public void accept(TileVisitor visitor) {
-        visitor.visit(this);
+        visitor.visitTile(this);
     }
 }

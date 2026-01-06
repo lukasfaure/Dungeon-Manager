@@ -1,9 +1,9 @@
 package fr.communautedelanneau.dungeon.core.model.tile;
+import fr.communautedelanneau.dungeon.core.model.visitor.TileVisitor;
 
 import java.util.List;
 
 import fr.communautedelanneau.dungeon.core.model.effect.Effect;
-import fr.communautedelanneau.dungeon.core.model.effect.EffectVisitor;
 
 public class TrapTile implements Tile {
 
@@ -42,6 +42,6 @@ public class TrapTile implements Tile {
 
     @Override
     public void accept(TileVisitor visitor) {
-        visitor.visit(this);
+        visitor.visitTile(this);
     }
 }

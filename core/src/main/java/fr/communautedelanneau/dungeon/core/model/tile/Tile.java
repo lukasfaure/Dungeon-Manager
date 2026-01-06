@@ -1,4 +1,5 @@
 package fr.communautedelanneau.dungeon.core.model.tile;
+import fr.communautedelanneau.dungeon.core.model.visitor.TileVisitor;
 
 public interface Tile {
     String type();
