@@ -1,0 +1,25 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 16px;
+}
+
+.grid {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  line-height: 1;
+}
+
+.row {
+  white-space: pre;
+}
+
+.legend {
+  margin: 12px 0;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  margin-right: 6px;
+}
