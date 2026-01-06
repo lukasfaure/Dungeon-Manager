@@ -2,6 +2,9 @@ package fr.communautedelanneau.dungeon.core.rules;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import fr.communautedelanneau.dungeon.core.model.manager.BudgetManager;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class BudgetManagerTest {

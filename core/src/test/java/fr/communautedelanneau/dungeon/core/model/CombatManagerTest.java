@@ -1,11 +1,17 @@
-package fr.communautedelanneau.dungeon.core.business;
+package fr.communautedelanneau.dungeon.core.model;
 
-import fr.communautedelanneau.dungeon.core.model.*;
-import fr.communautedelanneau.dungeon.core.model.hero.*;
-import fr.communautedelanneau.dungeon.core.model.monster.*;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+
+import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
+import fr.communautedelanneau.dungeon.core.model.hero.Gimli;
+import fr.communautedelanneau.dungeon.core.model.manager.CombatManager;
+import fr.communautedelanneau.dungeon.core.model.monster.Goblin;
+import fr.communautedelanneau.dungeon.core.model.monster.Nazgul;
 
 class CombatManagerTest {
     private Dungeon dungeon;

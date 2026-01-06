@@ -8,14 +8,10 @@ import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
 import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
 import fr.communautedelanneau.dungeon.core.model.tile.WallTile;
 
-
-
 public final class DamageVisitor implements TileVisitor {
 
-    private final int damage;
-
-    public DamageVisitor(int damage) {
-        this.damage = damage;
+    public DamageVisitor() {
+        // constructeur vide volontaire
     }
 
     @Override
@@ -35,18 +31,18 @@ public final class DamageVisitor implements TileVisitor {
 
     @Override
     public void visit(TreasureTile tile, Cell cell) {
-        // pas d'effet
+        // pas d'effet (victoire gérée ailleurs)
     }
 
     @Override
     public void visit(TrapTile tile, Cell cell) {
         Occupant occupant = cell.getOccupant();
-
         if (occupant == null) {
-            return; // personne sur la case -> aucun effet
+            return;
         }
 
-        int newHp = occupant.getHp() - damage;
+        int damage = tile.damage();              
+        int newHp = Math.max(0, occupant.getHp() - damage);
         occupant.setHp(newHp);
     }
 }

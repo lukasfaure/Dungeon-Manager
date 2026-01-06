@@ -42,5 +42,5 @@ public final class Grid {
         }
         return cells[p.y()][p.x()]; 
     }
-
+    
 }

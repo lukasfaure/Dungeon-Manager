@@ -1,4 +1,4 @@
-package fr.communautedelanneau.dungeon.core.rules;
+package fr.communautedelanneau.dungeon.core.model.manager;
 
 public class BudgetManager {
     private int remaining;

@@ -1,13 +1,22 @@
 package fr.communautedelanneau.dungeon.core.model;
 
-import fr.communautedelanneau.dungeon.core.model.hero.*;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
+import fr.communautedelanneau.dungeon.core.model.hero.Gimli;
+import fr.communautedelanneau.dungeon.core.model.hero.Hero;
+import fr.communautedelanneau.dungeon.core.model.manager.MoveManager;
+import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
 
 class MoveManagerTest {
+
     private Dungeon dungeon;
     private MoveManager moveManager;
     private Aragorn aragorn;
@@ -15,24 +24,24 @@ class MoveManagerTest {
 
     @BeforeEach
     void setUp() {
-        // Initialisation d'un donjon de test 5x5 avec entrée en (0,0) et trésor en (4,4)
-        dungeon = Dungeon.create(5, 5, new Position(0, 0), new Position(4, 4));
+        // Convention projet : donjon 32x32
+        dungeon = Dungeon.createDefault();
         moveManager = new MoveManager(dungeon);
-        
-        // Utilisation de tes classes concrètes
-        aragorn = new Aragorn(); // 100 HP
-        gimli = new Gimli();     // 200 HP
+
+        aragorn = new Aragorn();
+        gimli = new Gimli();
     }
 
     @Test
     void testDeplacementSimpleAragorn() {
         Position depart = new Position(1, 1);
         dungeon.grid().cellAt(depart).setOccupant(aragorn);
-        // Aragorn tente d'aller à droite (1,1) -> (2,1)
+
+        // (1,1) -> (2,1)
         boolean aBouge = moveManager.moveHero(aragorn, 1, 0);
 
-        assertTrue(aBouge, "Aragorn devrait pouvoir bouger sur une case de sol vide");
-        assertNull(dungeon.grid().cellAt(depart).getOccupant(), "L'ancienne case (1,1) doit être vidée");
+        assertTrue(aBouge, "Aragorn devrait pouvoir bouger sur une case walkable vide");
+        assertNull(dungeon.grid().cellAt(depart).getOccupant(), "L'ancienne case doit être vidée");
         assertEquals(aragorn, dungeon.grid().cellAt(new Position(2, 1)).getOccupant(), "Aragorn doit être en (2,1)");
     }
 
@@ -40,7 +49,7 @@ class MoveManagerTest {
     void testDeplacementHorsGrilleGimli() {
         Position bord = new Position(0, 0);
         dungeon.grid().cellAt(bord).setOccupant(gimli);
-        // Gimli tente de sortir de la grille par la gauche
+
         boolean aBouge = moveManager.moveHero(gimli, -1, 0);
 
         assertFalse(aBouge, "Gimli ne doit pas pouvoir sortir de la grille");
@@ -48,35 +57,62 @@ class MoveManagerTest {
     }
 
     @Test
-    void testVagueCollisionEntreHeros() {
-        // Gimli est juste derrière Aragorn
-        dungeon.grid().cellAt(new Position(0, 0)).setOccupant(gimli);
-        dungeon.grid().cellAt(new Position(1, 0)).setOccupant(aragorn);
+    void testCollisionEntreHeros() {
+        dungeon.grid().cellAt(new Position(1, 1)).setOccupant(gimli);
+        dungeon.grid().cellAt(new Position(2, 1)).setOccupant(aragorn);
 
-        // Gimli essaie d'avancer sur la case occupée par Aragorn
+        // Gimli essaye d'aller sur la case occupée par Aragorn
         boolean gimliBouge = moveManager.moveHero(gimli, 1, 0);
 
-        assertFalse(gimliBouge, "Gimli ne peut pas occuper la même case qu'Aragorn");
-        assertEquals(gimli, dungeon.grid().cellAt(new Position(0, 0)).getOccupant());
-        assertEquals(aragorn, dungeon.grid().cellAt(new Position(1, 0)).getOccupant());
+        assertFalse(gimliBouge, "Un héros ne peut pas entrer sur une case déjà occupée par un autre héros");
+        assertEquals(gimli, dungeon.grid().cellAt(new Position(1, 1)).getOccupant());
+        assertEquals(aragorn, dungeon.grid().cellAt(new Position(2, 1)).getOccupant());
     }
 
     @Test
     void testVagueMouvementFluide() {
-        // Préparation de la file : Gimli(0,0) suit Aragorn(1,0)
-        dungeon.grid().cellAt(new Position(0, 0)).setOccupant(gimli);
-        dungeon.grid().cellAt(new Position(1, 0)).setOccupant(aragorn);
+        // On se place loin des bords pour éviter les blocages
+        Position posGimli = new Position(10, 10);
+        Position posAragorn = new Position(11, 10);
 
-        // Pour faire avancer la vague, on déplace d'abord le leader (Aragorn)
-        List<Hero> vague = List.of(aragorn, gimli); 
+        dungeon.grid().cellAt(posGimli).setOccupant(gimli);
+        dungeon.grid().cellAt(posAragorn).setOccupant(aragorn);
+
+        // "vague": leader puis suiveur
+        List<Hero> vague = List.of(aragorn, gimli);
 
         for (Hero h : vague) {
             moveManager.moveHero(h, 1, 0);
         }
 
-        // Vérification de la progression de la vague
-        assertEquals(aragorn, dungeon.grid().cellAt(new Position(2, 0)).getOccupant(), "Aragorn a ouvert la voie en (2,0)");
-        assertEquals(gimli, dungeon.grid().cellAt(new Position(1, 0)).getOccupant(), "Gimli a suivi en (1,0)");
-        assertTrue(dungeon.grid().cellAt(new Position(0, 0)).isEmpty(), "La case de départ de la vague est maintenant libre");
+        assertEquals(aragorn, dungeon.grid().cellAt(new Position(12, 10)).getOccupant(),
+                "Aragorn doit avancer en (12,10)");
+        assertEquals(gimli, dungeon.grid().cellAt(new Position(11, 10)).getOccupant(),
+                "Gimli doit suivre en (11,10)");
+        assertTrue(dungeon.grid().cellAt(new Position(10, 10)).isEmpty(),
+                "La case de départ de la vague doit être vide");
+    }
+    @Test
+    void testEntrerSurPiegeInfligeDesDegats() {
+        // Arrange
+        Position depart = new Position(1, 1);
+        Position piege = new Position(2, 1);
+
+        dungeon.grid().cellAt(depart).setOccupant(aragorn);
+
+        // Place une TrapTile sur la case d'arrivée
+        // ⚠️ adapte le constructeur si besoin
+
+        dungeon.grid().cellAt(piege).setTile(new TrapTile(10,0));
+
+        int hpAvant = aragorn.getHp();
+
+        // Act
+        boolean aBouge = moveManager.moveHero(aragorn, 1, 0);
+
+        // Assert
+        assertTrue(aBouge, "Le héros doit pouvoir entrer sur une TrapTile (walkable)");
+        assertEquals(aragorn, dungeon.grid().cellAt(piege).getOccupant(), "Aragorn doit être sur la case piège");
+        assertEquals(Math.max(0, hpAvant - 10), aragorn.getHp(), "Aragorn doit perdre 10 HP en entrant sur le piège");
     }
 }

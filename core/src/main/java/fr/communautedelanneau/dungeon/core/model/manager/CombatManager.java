@@ -1,5 +1,10 @@
-package fr.communautedelanneau.dungeon.core.model;
+package fr.communautedelanneau.dungeon.core.model.manager;
 
+import fr.communautedelanneau.dungeon.core.model.Cell;
+import fr.communautedelanneau.dungeon.core.model.Dungeon;
+import fr.communautedelanneau.dungeon.core.model.Grid;
+import fr.communautedelanneau.dungeon.core.model.Occupant;
+import fr.communautedelanneau.dungeon.core.model.Position;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 import fr.communautedelanneau.dungeon.core.model.monster.Monster;
 import java.util.List;

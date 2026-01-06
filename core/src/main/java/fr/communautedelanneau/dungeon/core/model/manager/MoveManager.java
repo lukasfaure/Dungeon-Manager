@@ -1,11 +1,21 @@
-package fr.communautedelanneau.dungeon.core.model;
-import fr.communautedelanneau.dungeon.core.model.hero.*;
+package fr.communautedelanneau.dungeon.core.model.manager;
+
+import fr.communautedelanneau.dungeon.core.model.Cell;
+import fr.communautedelanneau.dungeon.core.model.Dungeon;
+import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.core.model.hero.Hero;
+import fr.communautedelanneau.dungeon.core.model.visitor.DamageVisitor;
+import fr.communautedelanneau.dungeon.core.model.visitor.TileVisitor;
 
 public class MoveManager {
     private final Dungeon dungeon;
 
+    // Visitor appliqué quand un héros ENTRE sur une case
+    private final TileVisitor onEnterVisitor;
+
     public MoveManager(Dungeon dungeon) {
         this.dungeon = dungeon;
+        this.onEnterVisitor = new DamageVisitor(); 
     }
 
     /**
@@ -14,25 +24,28 @@ public class MoveManager {
      * @param dy déplacement en y (+1, -1, 0)
      * @return true si le mouvement a été effectué
      */
-
     public boolean moveHero(Hero hero, int dx, int dy) {
         Position currentPos = findPositionOf(hero);
         if (currentPos == null) return false;
 
         Position targetPos = new Position(currentPos.x() + dx, currentPos.y() + dy);
         if (!dungeon.grid().isInside(targetPos)) return false;
+
         Cell targetCell = dungeon.grid().cellAt(targetPos);
 
-        //Vérifier si la case est marchable et n'a pas déjà un Occupant
-        // Les héros ne peuvent pas être deux sur la même case :
-        if (targetCell.getTile().isWalkable() && targetCell.getOccupant() == null) {
-            Cell currentCell = dungeon.grid().cellAt(currentPos);
-            currentCell.setOccupant(null);
-            targetCell.setOccupant(hero);
-            //ajouter observer
-            return true;
-        }
-        return false;
+        // Vérifier si la case est marchable et n'a pas déjà un Occupant
+        if (!targetCell.getTile().isWalkable()) return false;
+        if (targetCell.getOccupant() != null) return false;
+
+        // Déplacement
+        Cell currentCell = dungeon.grid().cellAt(currentPos);
+        currentCell.setOccupant(null);
+        targetCell.setOccupant(hero);
+
+        //  Application des effets de la tile d'arrivée (Visitor)
+        targetCell.getTile().accept(onEnterVisitor, targetCell);
+
+        return true;
     }
 
     /**
