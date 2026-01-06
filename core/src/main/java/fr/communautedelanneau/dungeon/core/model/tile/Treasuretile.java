@@ -9,7 +9,7 @@ public class TreasureTile implements Tile {
     }
 
     @Override
-    public TileType type() {
+    public String type() {
         return "TreasureTile";
     }
 
@@ -21,5 +21,10 @@ public class TreasureTile implements Tile {
     @Override
     public int cost() {
         return cost;
+    }
+
+    @Override
+    public void accept(TileVisitor visitor) {
+        visitor.visit(this);
     }
 }
