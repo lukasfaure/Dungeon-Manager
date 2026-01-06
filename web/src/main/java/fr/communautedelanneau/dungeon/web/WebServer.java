@@ -1,7 +1,6 @@
 package fr.communautedelanneau.dungeon.web;
-
+import fr.communautedelanneau.dungeon.web.controller.DungeonController;
 import static spark.Spark.awaitInitialization;
-import static spark.Spark.get;
 import static spark.Spark.port;
 
 public final class WebServer {
@@ -13,9 +12,8 @@ public final class WebServer {
     public static void main(String[] args) {
         port(4567);
 
-        // juste pour vérifier que le serveur démarre
-        get("/health", (req, res) -> "ok");
-
+        DungeonController.registerRoutes();
+        
         awaitInitialization();
         System.out.println("Web server started on http://localhost:4567");
     }
