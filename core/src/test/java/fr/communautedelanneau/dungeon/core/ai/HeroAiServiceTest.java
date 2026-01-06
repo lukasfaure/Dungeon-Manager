@@ -36,7 +36,7 @@ class HeroAiServiceTest {
             // Si moved est false ici, le BFS a fini son travail mais n'a rien trouvé.
             assertTrue(moved, "Le héros aurait dû trouver une cible et bouger");
         }
-
+        //buff
     private static Position findHero(Dungeon dungeon, Aragorn hero) {
         Grid grid = dungeon.grid();
         for (int y = 0; y < grid.height(); y++) {
