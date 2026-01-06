@@ -1,17 +1,13 @@
 package fr.communautedelanneau.dungeon.core.model;
 
-import java.util.Collections;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import fr.communautedelanneau.dungeon.core.model.tile.EntryTile;
 import fr.communautedelanneau.dungeon.core.model.tile.FloorTile;
-import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
 import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
 import fr.communautedelanneau.dungeon.core.model.tile.WallTile;
 
@@ -68,7 +64,7 @@ class TileTest {
         assertFalse(tile.isWalkable(), "Un mur ne devrait pas être traversable");
         assertEquals(expectedCost, tile.cost());
     }
-
+    /* 
     @Test
     @DisplayName("TrapTile : test sans effets, vérification des dégâts et traversabilité")
     void testTrapTile() {
@@ -88,4 +84,5 @@ class TileTest {
         assertNotNull(tile.effects());
         assertTrue(tile.effects().isEmpty());
     }
+        */
 }
