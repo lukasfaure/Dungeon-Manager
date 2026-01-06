@@ -31,7 +31,7 @@ Ce sprint se concentre exclusivement sur le **module `core`** :
 
 ## 📌 User stories et tâches
 
-### US1 — Modèle de donjon
+### US4 — Modèle de donjon
 **En tant que système**, je peux représenter un donjon sous forme de grille contenant des cases et des entités.
 
 - [ ] Implémenter `Dungeon`
@@ -42,7 +42,7 @@ Ce sprint se concentre exclusivement sur le **module `core`** :
 
 ---
 
-### US2 — Cases du donjon
+### US5 — Cases du donjon
 
 **En tant que système**, je peux représenter différents types de cases.
 
@@ -56,7 +56,7 @@ Ce sprint se concentre exclusivement sur le **module `core`** :
 ---
 
 
-### US3 — Simulation minimale
+### US6 — Simulation minimale
 
 **En tant que système**, je peux simuler le déplacement d’un héros tour par tour.
 
@@ -69,7 +69,7 @@ Ce sprint se concentre exclusivement sur le **module `core`** :
 
 ---
 
-### US4 — IA : plus court chemin
+### US7 — IA : plus court chemin
 
 **En tant que joueur**, je peux utiliser une IA qui choisit le plus court chemin vers le trésor.
 
@@ -78,8 +78,20 @@ Ce sprint se concentre exclusivement sur le **module `core`** :
 - [ ] Intégrer la stratégie dans la simulation
 
 ---
+### US8 — Effets des cases via Visitor (dégâts, victoire / défaite)
 
-### US5 — Tests unitaires (core)
+**En tant que système**, je peux appliquer les effets d’une case lorsqu’un héros y entre en utilisant le patron de conception Visitor, afin de mettre à jour l’état du héros et de déterminer les conditions de fin de vague.
+
+- [ ] Définir l’interface `TileVisitor`
+- [ ] Implémenter `accept(TileVisitor)` sur les différentes cases
+- [ ] Implémenter un `DamageVisitor`
+- [ ] Appliquer le visitor lorsqu’un héros entre sur une case
+- [ ] Mettre à jour les points de vie du héros via le visitor
+- [ ] Détecter la mort du héros (PV ≤ 0)
+- [ ] Détecter l’atteinte du trésor (condition de défaite du donjon)
+
+
+### US9 — Tests unitaires (core)
 
 **En tant que développeur**, je peux valider le comportement du moteur via des tests unitaires.
 
@@ -96,17 +108,6 @@ Ce sprint se concentre exclusivement sur le **module `core`** :
 - Merge Requests obligatoires pour intégrer sur `main`
 - Revues rapides entre membres de l’équipe
 - Commits fréquents et explicites
-
----
-
-## ✅ Définition de “Done” (DoD)
-
-Une tâche est considérée comme terminée si :
-- le code compile,
-- les tests passent,
-- aucune logique UI n’est présente dans `core`,
-- le comportement est démontrable (exécution simple),
-- le code est lisible et cohérent avec l’architecture définie.
 
 ---
 
