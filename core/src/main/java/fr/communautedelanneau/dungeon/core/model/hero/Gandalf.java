@@ -1,11 +1,10 @@
 package fr.communautedelanneau.dungeon.core.model.hero;
 
-import fr.communautedelanneau.dungeon.core.model.Cell;
 
 public class Gandalf extends Hero{
 
-    public Gandalf(Cell cell){
-        super(150,cell);
+    public Gandalf(){
+        super(150);
     }
 
     @Override

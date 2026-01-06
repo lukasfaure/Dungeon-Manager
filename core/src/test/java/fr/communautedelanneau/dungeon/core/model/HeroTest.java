@@ -4,23 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.mockito.Mockito.mock;
 
 import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
 import fr.communautedelanneau.dungeon.core.model.hero.Gimli;
 
 
 class HeroTest{
-    private Cell mockCell;
-
-    @BeforeEach
-    void setUp() {
-        mockCell = mock(Cell.class);
-    }
-
     @Test
     void testGimliSpecialCapacity() {
-        Gimli gimli = new Gimli(mockCell); // Initialisé à 200 PV
+        Gimli gimli = new Gimli(); // Initialisé à 200 PV
         
         // Dégâts reçus : 100 -> infligés réellement : 100 * 0.5 = 50
         gimli.applyDamage(100);
@@ -31,7 +23,7 @@ class HeroTest{
 
     @Test
     void testAragornStats() {
-        Aragorn aragorn = new Aragorn(mockCell); // Initialisé à 100 PV
+        Aragorn aragorn = new Aragorn(); // Initialisé à 100 PV
         
         aragorn.applyDamage(40);
         
@@ -41,7 +33,7 @@ class HeroTest{
 
     @Test
     void testHeroDeath() {
-        Aragorn aragorn = new Aragorn(mockCell);
+        Aragorn aragorn = new Aragorn();
         aragorn.applyDamage(200); // Dégâts supérieurs aux PV
         
         assertTrue(aragorn.isDead(), "Le héros doit être considéré mort");

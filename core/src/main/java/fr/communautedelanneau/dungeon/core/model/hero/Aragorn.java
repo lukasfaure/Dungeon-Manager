@@ -1,10 +1,9 @@
 package fr.communautedelanneau.dungeon.core.model.hero;
-import fr.communautedelanneau.dungeon.core.model.Cell;
 
 public class Aragorn extends Hero{
 
-    public Aragorn(Cell cell){
-        super(100,cell);
+    public Aragorn(){
+        super(100);
     }
 
     @Override

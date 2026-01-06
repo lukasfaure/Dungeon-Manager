@@ -15,4 +15,6 @@ public final class Position {
         return "(" + x + "," + y + ")";
     }
 
+    public int x(){ return x;}
+    public int y(){ return y;}
 }
