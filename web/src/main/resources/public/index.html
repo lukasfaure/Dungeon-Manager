@@ -5,23 +5,51 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Dungeon Manager</title>
   <link rel="stylesheet" href="/style.css" />
-</head>
-<body>
-  <h1>Dungeon Manager</h1>
-
-  <div class="legend">
-    <span class="badge">E = Entry</span>
-    <span class="badge">T = Treasure</span>
-    <span class="badge"># = Wall</span>
-    <span class="badge">X = Trap</span>
-    <span class="badge">. = Floor</span>
-    <span class="badge">M = Monster</span>
-    <span class="badge">H = Hero</span>
-  </div>
-
-  <div id="status">Chargement…</div>
-  <div id="grid" class="grid"></div>
-
   <script src="/app.js" defer></script>
+</head>
+
+<body>
+  <header class="header">
+    <h1>Dungeon Manager</h1>
+    <div id="status" class="status">Chargement…</div>
+  </header>
+
+  <section class="panel">
+    <h2>Éditeur</h2>
+
+    <div class="toolbar">
+      <div class="tool">
+        <div class="tool-title">Tuile sélectionnée</div>
+        <div id="selectedTile" class="selected">FloorTile</div>
+      </div>
+
+      <div class="tool">
+        <div class="tool-title">Actions</div>
+        <div class="buttons">
+          <button class="btn" data-tile="FloorTile">Floor</button>
+          <button class="btn" data-tile="WallTile">Wall</button>
+          <button class="btn" data-tile="TrapTile">Trap</button>
+          <button class="btn" data-tile="EntryTile">Entry</button>
+          <button class="btn" data-tile="TreasureTile">Treasure</button>
+        </div>
+      </div>
+
+      <div class="tool">
+        <div class="tool-title">Mode</div>
+        <div class="buttons">
+          <button id="modePlace" class="btn btn-primary" data-mode="place">Placer</button>
+          <button id="modeRemove" class="btn" data-mode="remove">Supprimer</button>
+          <button id="reload" class="btn" type="button">Rafraîchir</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="apiMessage" class="api-message" aria-live="polite"></div>
+  </section>
+
+  <main class="main">
+    <div class="grid-title">Grille (clique sur une case)</div>
+    <div id="grid" class="grid" role="grid" aria-label="Dungeon grid"></div>
+  </main>
 </body>
 </html>
