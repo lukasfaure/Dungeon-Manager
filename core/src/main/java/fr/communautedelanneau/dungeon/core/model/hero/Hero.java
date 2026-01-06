@@ -1,50 +1,30 @@
 package fr.communautedelanneau.dungeon.core.model.hero;
 
-import fr.communautedelanneau.dungeon.core.model.Cell;
+import fr.communautedelanneau.dungeon.core.model.Occupant;
 
-public abstract class Hero {
+public abstract class Hero implements Occupant {
     private int hp;
-    private Cell cell;
 
-    public Hero(int hp,Cell cell){
+    public Hero(int hp){
         this.hp=hp;
-        this.cell=cell;
-        if (this.cell != null) {
-            this.cell.setHero(this);
-        }
     }
 
     public abstract void applyDamage(int damage);
 
     public abstract int attack();
 
-    public void moveTo(Cell newCell) {
-        if (this.cell != null) {
-            this.cell.setHero(null);
-        }
-        this.cell = newCell;
-        if (this.cell != null) {
-            this.cell.setHero(this);
-        }
-    }
-
+    @Override
     public boolean isDead() {
         return hp <= 0;
     }
 
+    @Override
     public int getHp() {
         return hp;
     }
 
+    @Override
     public void setHp(int hp) {
         this.hp = hp;
-    }
-
-    public Cell getCell(){
-        return cell;
-    }
-
-    public void setCell(Cell cell){
-        this.cell=cell;
     }
 }
