@@ -3,8 +3,8 @@ import fr.communautedelanneau.dungeon.core.model.Cell;
 
 public class Gimli extends Hero{
 
-    public Gimli(Cell cell){
-        super(200,cell);
+    public Gimli(){
+        super(200);
     }
 
     @Override
