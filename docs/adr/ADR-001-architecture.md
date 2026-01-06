@@ -120,7 +120,28 @@ Cette organisation permet l’ajout de nouvelles stratégies sans modification d
 
 ---
 
-### 7) Usage de Singletons
+### 7) Mise à jour des interfaces via Observer
+Les interfaces (TUI et Web) doivent refléter l’état courant du jeu (déplacement des héros, dégâts, mort, fin de vague) tout en respectant la contrainte **“aucune logique métier dans l’UI”** et un **moteur `core` indépendant**.
+
+Décision :
+- le module `core` expose un mécanisme d’événements de jeu basé sur le pattern **Observer** ;
+- le moteur (`GameFacade`, `WaveSimulator`) joue le rôle de **Subject** (Observable) ;
+- les couches UI (TUI, Web) jouent le rôle d’**Observers** ;
+- le `core` publie des événements métier (ex. `HeroMoved`, `HeroDamaged`, `HeroDied`, `WaveEnded`) sans dépendre des classes d’UI.
+
+Objectifs :
+- découpler totalement `core` des interfaces (faible couplage) ;
+- permettre plusieurs vues simultanées (TUI + Web) ;
+- faciliter l’ajout d’une nouvelle interface sans modifier le moteur.
+
+Conséquences :
+- le moteur devient la source unique de vérité ;
+- les interfaces se contentent d’observer et d’afficher ;
+- une légère complexité supplémentaire est introduite, mais reste localisée.
+
+---
+
+### 8) Usage de Singletons
 Les classes suivantes sont implémentées sous forme de Singleton :
 - `Dungeon` : représente le donjon courant ;
 - `GameFacade` : point d’accès unique au moteur pour les interfaces.
@@ -135,7 +156,7 @@ Contraintes :
 
 ---
 
-### 8) Persistance
+### 9) Persistance
 La persistance est isolée derrière :
 - l’interface `DungeonRepository` ;
 - l’implémentation `JsonDungeonRepository`.
@@ -143,7 +164,7 @@ La persistance est isolée derrière :
 Le format JSON est retenu pour sa simplicité, sa lisibilité et sa compatibilité avec l’interface Web.
 
 ---
-### 9) Commandes TUI via le pattern Command
+### 10) Commandes TUI via le pattern Command
 Le module `tui` implémente les actions utilisateur (ex. `show`, `place`, `remove`, `addmonster`, `quit`) via le pattern **Command**.
 
 Décision :
@@ -161,7 +182,7 @@ Objectifs :
 Conséquence :
 - l’ajout d’une commande se fait par ajout d’une nouvelle classe (ex. `PlaceCommand`) et l’enregistrement correspondant dans `CommandParser`.
 
-### 10) Principes et patterns retenus
+### 11) Principes et patterns retenus
 - **GRASP**
   - Controller : `GameFacade`
   - Information Expert : `Dungeon`, `Grid`, `Cell`
@@ -175,6 +196,8 @@ Conséquence :
   - Factory : création de `Tile` et d’entités
   - Visitor : `TileEffectVisitor`
   - Singleton : `Dungeon`, `GameFacade`
+  - Observer : notification des changements d’état du moteur vers TUI et Web
+
 
 ---
 
@@ -220,4 +243,8 @@ Option non retenue.
 - Diagramme de classes : `docs/uml/class-diagram.puml`
 
 ## Date
-DAY 1
+DAY 2
+
+
+
+
