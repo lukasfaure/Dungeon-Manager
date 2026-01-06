@@ -1,6 +1,6 @@
 package fr.communautedelanneau.dungeon.core.model.tile;
 
-public class Traptile implements Tile {
+public class TrapTile implements Tile {
 
     private final int damage;
     private final int cost;

@@ -1,15 +1,11 @@
 package fr.communautedelanneau.dungeon.core.model.tile;
 
-public class Traptile implements Tile {
+public class WallTile implements Tile {
 
     private final int cost;
 
-    public TrapTile(int cost) {
-        this.damage = damage;
-    }
-
-    public int damage() {
-        return damage;
+    public WallTile(int cost) {
+        this.cost = cost;
     }
 
     @Override
@@ -20,5 +16,10 @@ public class Traptile implements Tile {
     @Override
     public boolean isWalkable() {
         return false;
+    }
+
+    @Override
+    public int cost() {
+        return cost;
     }
 }
