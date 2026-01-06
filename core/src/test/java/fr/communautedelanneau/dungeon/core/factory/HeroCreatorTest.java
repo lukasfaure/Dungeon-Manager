@@ -1,12 +1,20 @@
 package fr.communautedelanneau.dungeon.core.factory;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+
+import fr.communautedelanneau.dungeon.core.factory.hero.AragornCreator;
+import fr.communautedelanneau.dungeon.core.factory.hero.GandalfCreator;
+import fr.communautedelanneau.dungeon.core.factory.hero.GimliCreator;
+import fr.communautedelanneau.dungeon.core.factory.hero.HeroCreator;
 import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
 import fr.communautedelanneau.dungeon.core.model.hero.Gandalf;
 import fr.communautedelanneau.dungeon.core.model.hero.Gimli;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
-import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class HeroCreatorTest {
 
