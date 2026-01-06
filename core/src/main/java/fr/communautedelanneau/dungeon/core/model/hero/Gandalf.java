@@ -1,6 +1,5 @@
 package fr.communautedelanneau.dungeon.core.model.hero;
 
-import fr.communautedelanneau.dungeon.core.model.Cell;
 
 public class Gandalf extends Hero{
 

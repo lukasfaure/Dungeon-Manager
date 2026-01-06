@@ -1,8 +1,9 @@
 package fr.communautedelanneau.dungeon.core.model;
-
-import fr.communautedelanneau.dungeon.core.model.monster.Monster; 
 import java.util.ArrayList;
 import java.util.List;
+
+import fr.communautedelanneau.dungeon.core.model.monster.Monster;
+import fr.communautedelanneau.dungeon.core.model.tile.Tile;
 
 public class Cell {
     private final Position position;
