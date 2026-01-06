@@ -8,4 +8,5 @@ public interface Tile {
     boolean isWalkable();
     int cost();
     void accept(TileVisitor visitor, Cell cell);
+    
 }
