@@ -115,8 +115,12 @@ Des **tests unitaires** sont fournis pour le moteur métier (`core`) afin de val
 - le calcul du score,
 - le comportement minimal des stratégies d’IA.
 
-Les interfaces ne contiennent pas de logique métier testée.
+### Lancer tous les tests
+Depuis la racine du projet :
 
+```bash
+mvn test
+```
 ---
 
 ## 🤖 Usage des assistants d’IA
@@ -138,8 +142,8 @@ Ce document présente :
 
 ### Prérequis
 
-- Java (version à préciser)
-- Maven ou Gradle
+- **Java 21** (OpenJDK / Temurin)
+- **Maven 3.9+**
 - Un navigateur web (pour l’interface Web)
 
 ### Lancement du moteur + interface terminal
