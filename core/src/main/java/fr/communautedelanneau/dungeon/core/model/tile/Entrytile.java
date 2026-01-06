@@ -6,8 +6,8 @@ public class EntryTile implements Tile {
 
     private final int cost;
 
-    public EntryTile(int cost) {
-        this.cost = cost;
+    public EntryTile() {
+        this.cost = 0; 
     }
 
 

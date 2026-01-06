@@ -7,8 +7,8 @@ public class FloorTile implements Tile {
 
     private final int cost;
 
-    public FloorTile(int cost) {
-        this.cost = cost;
+    public FloorTile() {
+       this.cost = 0; 
     }
 
     @Override

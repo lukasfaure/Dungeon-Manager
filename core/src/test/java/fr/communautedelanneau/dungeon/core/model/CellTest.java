@@ -21,7 +21,7 @@ class CellTest {
     @BeforeEach
     void setUp() {
         initialPosition = new Position(5, 10);
-        initialTile = new FloorTile(0);
+        initialTile = new FloorTile();
         cell = new Cell(initialPosition, initialTile);
         hero = new Aragorn(); 
     }

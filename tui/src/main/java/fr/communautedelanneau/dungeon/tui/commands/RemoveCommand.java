@@ -1,6 +1,7 @@
 package fr.communautedelanneau.dungeon.tui.commands;
 
 import fr.communautedelanneau.dungeon.core.app.GameFacade;
+import fr.communautedelanneau.dungeon.core.edit.EditResult;
 import fr.communautedelanneau.dungeon.core.model.Position;
 
 public class RemoveCommand implements Command {
@@ -28,8 +29,8 @@ public class RemoveCommand implements Command {
     @Override
     public void execute() {
         GameFacade facade = GameFacade.getInstance();
-        //EditResult result = facade.editor().remove(pos);
-        //System.out.println(result.message());
+        EditResult result = facade.editor().remove(pos);
+        System.out.println(result.message);
     }
 
     @Override

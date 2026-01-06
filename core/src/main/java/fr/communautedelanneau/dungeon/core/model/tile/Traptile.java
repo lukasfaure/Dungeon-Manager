@@ -9,9 +9,9 @@ public class TrapTile implements Tile {
     private final int cost;
     //private final List<Effect> effects = new ArrayList<>();
 
-    public TrapTile(int damage, int cost) {
-        this.damage = damage;
-        this.cost = cost;
+    public TrapTile() {
+        this.damage = 0;
+        this.cost = 5;
         //this.effects = effects;
     }
 
