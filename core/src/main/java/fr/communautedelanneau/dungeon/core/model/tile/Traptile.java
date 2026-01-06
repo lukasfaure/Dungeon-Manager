@@ -1,30 +1,28 @@
 package fr.communautedelanneau.dungeon.core.model.tile;
-
-import java.util.List;
-
-import fr.communautedelanneau.dungeon.core.model.effect.Effect;
-import fr.communautedelanneau.dungeon.core.model.effect.EffectVisitor;
+import fr.communautedelanneau.dungeon.core.model.Cell;
+import fr.communautedelanneau.dungeon.core.model.visitor.TileVisitor;
+//import fr.communautedelanneau.dungeon.core.model.effect.Effect;
 
 public class TrapTile implements Tile {
 
     private final int damage;
     private final int cost;
-    private final List<Effect> effects;
+    //private final List<Effect> effects = new ArrayList<>();
 
-    public TrapTile(int damage, int cost, List<Effect> effects) {
+    public TrapTile(int damage, int cost) {
         this.damage = damage;
         this.cost = cost;
-        this.effects = effects;
+        //this.effects = effects;
     }
 
     public int damage() {
         return damage;
     }
-
+    /* 
     public List<Effect> effects() {
         return effects;
     }
-
+    */
     @Override
     public String type() {
         return "TrapTile";
@@ -41,7 +39,7 @@ public class TrapTile implements Tile {
     }
 
     @Override
-    public void accept(TileVisitor visitor) {
-        visitor.visit(this);
+    public void accept(TileVisitor visitor, Cell cell) {
+        visitor.visit(this, cell);
     }
 }
