@@ -1,10 +1,13 @@
 package fr.communautedelanneau.dungeon.core.model;
 
-import fr.communautedelanneau.dungeon.core.model.tiles.EntryTile;
-import fr.communautedelanneau.dungeon.core.model.tiles.TreasureTile;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import fr.communautedelanneau.dungeon.core.model.tile.EntryTile;
+import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
 
 class DungeonCreationTest {
 
@@ -14,8 +17,8 @@ class DungeonCreationTest {
 
         assertNotNull(dungeon);
         assertNotNull(dungeon.grid());
-        assertEquals(10, dungeon.grid().width());
-        assertEquals(10, dungeon.grid().height());
+        assertEquals(32, dungeon.grid().width());
+        assertEquals(32, dungeon.grid().height());
     }
 
     @Test
@@ -25,8 +28,8 @@ class DungeonCreationTest {
         Cell entryCell = dungeon.grid().cellAt(dungeon.entry());
         Cell treasureCell = dungeon.grid().cellAt(dungeon.treasure());
 
-        assertTrue(entryCell.tile() instanceof EntryTile);
-        assertTrue(treasureCell.tile() instanceof TreasureTile);
+        assertTrue(entryCell.getTile() instanceof EntryTile);
+        assertTrue(treasureCell.getTile() instanceof TreasureTile);
     }
 
     @Test

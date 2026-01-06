@@ -1,5 +1,7 @@
 package fr.communautedelanneau.dungeon.core.model;
 
+import fr.communautedelanneau.dungeon.core.model.tile.FloorTile;
+
 public final class Grid {
 
     private final int width;
@@ -16,7 +18,8 @@ public final class Grid {
 
         for (int y = 0; y<height; y++){
             for (int x = 0; x<width; x++){
-                cells[y][x] = new Cell(new Position(x,y), new FloorTile());
+                FloorTile floor =  new FloorTile(0);
+                cells[y][x] = new Cell(new Position(x,y),floor);
             }
         }
     }

@@ -1,6 +1,6 @@
 package fr.communautedelanneau.dungeon.core.model;
-import fr.communautedelanneau.dungeon.core.model.tiles.EntryTile;
-import fr.communautedelanneau.dungeon.core.model.tiles.TreasureTile;
+import fr.communautedelanneau.dungeon.core.model.tile.EntryTile;
+import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
 
 public final class Dungeon {
 
@@ -32,8 +32,8 @@ public final class Dungeon {
         }
 
         // On pose les tuiles spéciales
-        grid.cellAt(entry).setTile(new EntryTile());
-        grid.cellAt(treasure).setTile(new TreasureTile());
+        grid.cellAt(entry).setTile(new EntryTile(0));
+        grid.cellAt(treasure).setTile(new TreasureTile(0));
 
         return new Dungeon(grid, entry, treasure);
     }
