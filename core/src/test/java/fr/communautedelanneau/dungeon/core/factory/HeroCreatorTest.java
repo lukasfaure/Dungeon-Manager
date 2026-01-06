@@ -1,7 +1,9 @@
 package fr.communautedelanneau.dungeon.core.factory;
 
-import fr.communautedelanneau.dungeon.core.model.Cell;
-import fr.communautedelanneau.dungeon.core.model.hero.*;
+import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
+import fr.communautedelanneau.dungeon.core.model.hero.Gandalf;
+import fr.communautedelanneau.dungeon.core.model.hero.Gimli;
+import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -9,49 +11,48 @@ import static org.junit.jupiter.api.Assertions.*;
 class HeroCreatorTest {
 
     @Test
-    void aragornCreator_createsAragorn_withStartCell() {
+    void aragornCreator_createsAragorn() {
         HeroCreator creator = new AragornCreator();
-        Cell start = new Cell();
 
-        Hero hero = creator.createHero(start);
+        Hero hero = creator.createHero();
 
-        assertNotNull(hero);
-        assertInstanceOf(Aragorn.class, hero);
-        assertSame(start, hero.getCell());
+        assertNotNull(hero, "Le héros créé ne doit pas être null");
+        assertInstanceOf(Aragorn.class, hero, "Le héros doit être une instance d'Aragorn");
+        assertFalse(hero.isDead(), "Un héros nouvellement créé ne doit pas être mort");
+        assertTrue(hero.getHp() > 0, "Un héros nouvellement créé doit avoir des HP positifs");
     }
 
     @Test
-    void gandalfCreator_createsGandalf_withStartCell() {
+    void gandalfCreator_createsGandalf() {
         HeroCreator creator = new GandalfCreator();
-        Cell start = new Cell();
 
-        Hero hero = creator.createHero(start);
+        Hero hero = creator.createHero();
 
         assertNotNull(hero);
         assertInstanceOf(Gandalf.class, hero);
-        assertSame(start, hero.getCell());
+        assertFalse(hero.isDead());
+        assertTrue(hero.getHp() > 0);
     }
 
     @Test
-    void gimliCreator_createsGimli_withStartCell() {
+    void gimliCreator_createsGimli() {
         HeroCreator creator = new GimliCreator();
-        Cell start = new Cell();
 
-        Hero hero = creator.createHero(start);
+        Hero hero = creator.createHero();
 
         assertNotNull(hero);
         assertInstanceOf(Gimli.class, hero);
-        assertSame(start, hero.getCell());
+        assertFalse(hero.isDead());
+        assertTrue(hero.getHp() > 0);
     }
 
     @Test
-    void creators_returnDifferentInstances_eachTime() {
+    void creator_returnsNewInstance_eachTime() {
         HeroCreator creator = new AragornCreator();
-        Cell start = new Cell();
 
-        Hero h1 = creator.createHero(start);
-        Hero h2 = creator.createHero(start);
+        Hero hero1 = creator.createHero();
+        Hero hero2 = creator.createHero();
 
-        assertNotSame(h1, h2);
+        assertNotSame(hero1, hero2, "Chaque appel doit créer une nouvelle instance");
     }
 }
