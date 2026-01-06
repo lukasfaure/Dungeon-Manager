@@ -1,12 +1,16 @@
 package fr.communautedelanneau.dungeon.core.model;
 
-import fr.communautedelanneau.dungeon.core.model.hero.*;
-import fr.communautedelanneau.dungeon.core.model.tile.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-
-import static org.junit.jupiter.api.Assertions.*;
+import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
+import fr.communautedelanneau.dungeon.core.model.hero.Hero;
+import fr.communautedelanneau.dungeon.core.model.tile.FloorTile;
+import fr.communautedelanneau.dungeon.core.model.tile.Tile;
 
 class CellTest {
     private Cell cell;
@@ -17,7 +21,7 @@ class CellTest {
     @BeforeEach
     void setUp() {
         initialPosition = new Position(5, 10);
-        initialTile = new Floor();
+        initialTile = new FloorTile(0);
         cell = new Cell(initialPosition, initialTile);
         hero = new Aragorn(); 
     }

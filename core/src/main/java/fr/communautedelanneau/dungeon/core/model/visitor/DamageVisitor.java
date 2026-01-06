@@ -1,5 +1,7 @@
-import fr.communautedelanneau.dungeon.core.model.visitor.TileVisitor;
+package fr.communautedelanneau.dungeon.core.model.visitor;
+
 import fr.communautedelanneau.dungeon.core.model.Cell;
+import fr.communautedelanneau.dungeon.core.model.Occupant;
 import fr.communautedelanneau.dungeon.core.model.tile.EntryTile;
 import fr.communautedelanneau.dungeon.core.model.tile.FloorTile;
 import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
@@ -38,6 +40,13 @@ public final class DamageVisitor implements TileVisitor {
 
     @Override
     public void visit(TrapTile tile, Cell cell) {
-        cell.hero().damage(damage);
+        Occupant occupant = cell.getOccupant();
+
+        if (occupant == null) {
+            return; // personne sur la case -> aucun effet
+        }
+
+        int newHp = occupant.getHp() - damage;
+        occupant.setHp(newHp);
     }
 }

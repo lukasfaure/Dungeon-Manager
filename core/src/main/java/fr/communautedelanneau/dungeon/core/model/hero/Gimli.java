@@ -1,5 +1,4 @@
 package fr.communautedelanneau.dungeon.core.model.hero;
-import fr.communautedelanneau.dungeon.core.model.Cell;
 
 public class Gimli extends Hero{
 
