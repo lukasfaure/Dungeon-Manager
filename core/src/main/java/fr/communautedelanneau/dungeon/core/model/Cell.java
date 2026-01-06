@@ -1,6 +1,5 @@
 package fr.communautedelanneau.dungeon.core.model;
 
-import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 import fr.communautedelanneau.dungeon.core.model.monster.Monster; 
 import java.util.ArrayList;
 import java.util.List;
@@ -8,12 +7,13 @@ import java.util.List;
 public class Cell {
     private final Position position;
     private Tile tile;
-    private Hero hero;
+    private Occupant herooccupant;
     private final List<Monster> monsters = new ArrayList<>();
 
     public Cell(Position position,Tile tile) {
         this.position = position;
         this.tile = tile;
+        this.herooccupant=null;
     }
 
     public Position getPosition() { 
@@ -28,12 +28,12 @@ public class Cell {
         this.tile = t;
     }
 
-    public Hero getHero() { 
-        return hero; 
+    public Occupant getOccupant() { 
+        return herooccupant; 
     }
 
-    public void setHero(Hero h) { 
-        this.hero = h; 
+    public void setOccupant(Occupant o) { 
+        this.herooccupant = o; 
     }
 
     public List<Monster> getMonsters() { 
@@ -49,4 +49,9 @@ public class Cell {
     public void removeMonster(Monster m) {
         monsters.remove(m);
     }
+
+    public boolean isEmpty() {
+        return herooccupant == null && monsters.isEmpty();
+    }
+
 }
