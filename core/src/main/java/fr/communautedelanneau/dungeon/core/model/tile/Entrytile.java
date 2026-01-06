@@ -10,7 +10,7 @@ public class EntryTile implements Tile {
 
 
     @Override
-    public TileType type() {
+    public String type() {
         return "EntryTile";
     }
 
@@ -22,5 +22,10 @@ public class EntryTile implements Tile {
     @Override
     public int cost() {
         return cost;
+    }
+
+    @Override
+    public void accept(TileVisitor visitor) {
+        visitor.visit(this);
     }
 }
