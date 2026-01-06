@@ -1,7 +1,12 @@
 package fr.communautedelanneau.dungeon.tui.render;
 
-import fr.communautedelanneau.dungeon.model.Cell;
-import fr.communautedelanneau.dungeon.model.Tile;
+import fr.communautedelanneau.dungeon.core.model.Cell;
+import fr.communautedelanneau.dungeon.core.model.tile.EntryTile;
+import fr.communautedelanneau.dungeon.core.model.tile.FloorTile;
+import fr.communautedelanneau.dungeon.core.model.tile.Tile;
+import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
+import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
+import fr.communautedelanneau.dungeon.core.model.tile.WallTile;
 
 
 
@@ -10,10 +15,9 @@ public final class SymbolMapper {
     private SymbolMapper() {}
 
     public static char symbolOf(Cell cell) {
-        if (cell.hero() != null) return 'H';
-        if (cell.monsters() != null && !cell.monsters().isEmpty()) return 'M';
-
-        Tile tile = cell.tile();
+       if (cell.getOccupant() != null) return 'H';
+       if (!cell.getMonsters().isEmpty()) return 'M';
+        Tile tile = cell.getTile();
 
         if (tile instanceof EntryTile) return 'E';
         if (tile instanceof TreasureTile) return 'T';

@@ -28,8 +28,8 @@ public class AddMonsterCommand implements Command {
     @Override
     public void execute() {
         GameFacade facade = GameFacade.getInstance();
-        facade.addMonster(pos);
-        System.out.println("Monster added at (" + pos.x + ", " + pos.y + ").");
+        //facade.addMonster(pos);
+        System.out.println("Monster added at (" + pos.x() + ", " + pos.y() + ").");
     }
     @Override
     public boolean isMutating() {

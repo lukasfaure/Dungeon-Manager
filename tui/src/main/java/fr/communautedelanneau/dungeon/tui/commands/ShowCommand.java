@@ -8,7 +8,8 @@ public class ShowCommand implements Command {
     @Override
     public void execute() {
         GameFacade facade = GameFacade.getInstance();
-        int budget = facade.editor().remainingBudget();
-        DungeonRenderer.render(facade.dungeon(), budget);
+        //int budget = facade.editor().remainingBudget();
+        //DungeonRenderer.render(facade.dungeon(), budget);
+        DungeonRenderer.render(facade.dungeon(),100);
     }
 }
