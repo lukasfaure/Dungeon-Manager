@@ -1,10 +1,10 @@
 package fr.communautedelanneau.dungeon.core.model.tile;
 
-public class Traptile implements Tile {
+public class FloorTile implements Tile {
 
     private final int cost;
 
-    public TrapTile(int cost) {
+    public FloorTile(int cost) {
         this.cost = cost;
     }
 
