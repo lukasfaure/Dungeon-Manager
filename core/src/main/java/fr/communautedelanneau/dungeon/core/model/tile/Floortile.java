@@ -1,0 +1,30 @@
+package fr.communautedelanneau.dungeon.core.model.tile;
+
+public class FloorTile implements Tile {
+
+    private final int cost;
+
+    public FloorTile(int cost) {
+        this.cost = cost;
+    }
+
+    @Override
+    public String type() {
+        return "FloorTile";
+    }
+
+    @Override
+    public boolean isWalkable() {
+        return true;
+    }
+
+    @Override
+    public int cost() {
+        return cost;
+    }
+
+    @Override
+    public void accept(TileVisitor visitor) {
+        visitor.visit(this);
+    }
+}
