@@ -5,8 +5,8 @@ import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
 public final class Dungeon {
 
     private final Grid grid;
-    private final Position entry;
-    private final Position treasure;
+    private Position entry;
+    private Position treasure;
 
     private Dungeon(Grid grid, Position entry, Position treasure){
         this.grid = grid;
@@ -20,6 +20,13 @@ public final class Dungeon {
 
     public Position treasure(){return treasure;}
 
+    public void setEntry(Position new_entry){
+        this.entry = new_entry;
+    }
+
+    public void setTreasure(Position new_treasure){
+        this.treasure = new_treasure;
+    }
 
     public static Dungeon create(int width, int height, Position entry, Position treasure){
         Grid grid = new Grid(width, height);
