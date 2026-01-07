@@ -15,5 +15,10 @@ public class Gimli extends Hero{
     public void applyDamage(int damage) {
         setHp(Math.max(0, getHp() - (int)(damage*0.5)));
     }
+
+    @Override
+    public String type(){
+        return "gimli";
+    }
     
 }

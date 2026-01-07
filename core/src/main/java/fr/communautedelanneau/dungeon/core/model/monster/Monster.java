@@ -12,6 +12,8 @@ public abstract class Monster implements Occupant {
         this.cost=cost;
     }
 
+    public abstract String type();
+
     public abstract void applyDamage(int damage);
 
     public abstract int attack();

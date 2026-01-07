@@ -14,4 +14,9 @@ public class Nazgul extends Monster {
     public void applyDamage(int damage) {
         setHp(Math.max(0, getHp() - damage));
     }
+
+    @Override
+    public String type(){
+        return "nazgul";
+    }
 }

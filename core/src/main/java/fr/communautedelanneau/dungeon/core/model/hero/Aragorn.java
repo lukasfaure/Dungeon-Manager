@@ -16,4 +16,9 @@ public class Aragorn extends Hero{
         setHp(Math.max(0, getHp() - damage));
     }
 
+    @Override
+    public String type(){
+        return "aragorn";
+    }
+
 }

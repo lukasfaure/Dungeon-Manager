@@ -2,6 +2,7 @@ package fr.communautedelanneau.dungeon.core.app;
 
 import fr.communautedelanneau.dungeon.core.edit.DungeonEditorService;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
+import fr.communautedelanneau.dungeon.core.model.manager.BudgetManager;
 
 public final class GameFacade {
 
@@ -12,7 +13,7 @@ public final class GameFacade {
 
     private GameFacade() {
         this.dungeon = Dungeon.createDefault();
-        this.editor = new DungeonEditorService(dungeon);
+        this.editor = new DungeonEditorService(dungeon, new BudgetManager(1000));
     }
 
     public static GameFacade getInstance() {

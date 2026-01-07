@@ -21,7 +21,7 @@ class TileCreatorTest {
     void createFloor_createsFloorTile() {
         TileCreator creator = new DefaultTileCreator();
 
-        Tile tile = creator.createFloor(1);
+        Tile tile = creator.createFloor();
 
         assertNotNull(tile);
         assertInstanceOf(FloorTile.class, tile);
@@ -31,7 +31,7 @@ class TileCreatorTest {
     void createWall_createsWallTile() {
         TileCreator creator = new DefaultTileCreator();
 
-        Tile tile = creator.createWall(3);
+        Tile tile = creator.createWall();
 
         assertNotNull(tile);
         assertInstanceOf(WallTile.class, tile);
@@ -41,7 +41,7 @@ class TileCreatorTest {
     void createTrap_createsTrapTile() {
         TileCreator creator = new DefaultTileCreator();
 
-        Tile tile = creator.createTrap(10, 5);
+        Tile tile = creator.createTrap();
 
         assertNotNull(tile);
         assertInstanceOf(TrapTile.class, tile);
@@ -51,7 +51,7 @@ class TileCreatorTest {
     void createEntry_createsEntryTile() {
         TileCreator creator = new DefaultTileCreator();
 
-        Tile tile = creator.createEntry(0);
+        Tile tile = creator.createEntry();
 
         assertNotNull(tile);
         assertInstanceOf(EntryTile.class, tile);
@@ -61,7 +61,7 @@ class TileCreatorTest {
     void createTreasure_createsTreasureTile() {
         TileCreator creator = new DefaultTileCreator();
 
-        Tile tile = creator.createTreasure(0);
+        Tile tile = creator.createTreasure();
 
         assertNotNull(tile);
         assertInstanceOf(TreasureTile.class, tile);
@@ -71,8 +71,8 @@ class TileCreatorTest {
     void creator_returnsNewInstance_eachTime() {
         TileCreator creator = new DefaultTileCreator();
 
-        Tile t1 = creator.createWall(2);
-        Tile t2 = creator.createWall(2);
+        Tile t1 = creator.createWall();
+        Tile t2 = creator.createWall();
 
         assertNotSame(t1, t2, "Chaque appel doit créer une nouvelle instance de tuile");
     }
