@@ -25,27 +25,23 @@ public class WaveEditorService {
         this.aiService = new HeroAiService(dungeon, moveManager, new BfsStrategy());
         this.waveManager = new WaveManager(dungeon, aiService, combatManager);
     }
-    /*
-    on ajoute un héros au brouillon de la vague
+    /**
+     * Prépare une vague par défaut selon le niveau choisi.
+     * Niveau 1 -> 3 héros (Aragorn, Gimli, Gandalf)
+     * Niveau 2 -> 6 héros (2 x chaque), etc.
      */
-
-    public void addHero(String type) {
-        String t = type.toLowerCase();
-        if (t.equals("aragorn")) {
-            currentWave.add(new Aragorn());
-            System.out.println("Aragorn a été ajouté ! ");
-        } 
-        else if (t.equals("gimli")) {
-            currentWave.add(new Gimli()); 
-            System.out.println("Gimli a été ajouté ! ");
-        } 
-        else if (t.equals("gandalf")) {
-            currentWave.add(new Gandalf());
-            System.out.println("Gandalf a été ajouté ! ");
-        } 
-        else {
-            System.out.println("ERREUR : Type de héros inconnu : " + type);
+    public void prepareLevelWave(int level) {
+        if (level <= 0) {
+            System.out.println("ERREUR : Le niveau doit être supérieur à 0.");
+            return;
         }
+        currentWave.clear(); // On vide les préparatifs précédents
+        for (int i = 0; i < level; i++) {
+            currentWave.add(new Aragorn());
+            currentWave.add(new Gimli());
+            currentWave.add(new Gandalf());
+        }
+        System.out.println("Vague de niveau " + level + " préparée (" + currentWave.size() + " héros).");
     }
 
     /*
