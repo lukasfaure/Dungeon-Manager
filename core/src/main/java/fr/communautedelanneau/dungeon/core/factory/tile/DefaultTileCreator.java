@@ -10,27 +10,27 @@ import fr.communautedelanneau.dungeon.core.model.tile.WallTile;
 public class DefaultTileCreator implements TileCreator {
 
     @Override
-    public Tile createFloor(int cost) {
-        return new FloorTile(cost);
+    public Tile createFloor() {
+        return new FloorTile();
     }
 
     @Override
-    public Tile createWall(int cost) {
-        return new WallTile(cost);
+    public Tile createWall() {
+        return new WallTile();
     }
 
     @Override
-    public Tile createTrap(int damage, int cost) {
-        return new TrapTile(damage, cost);
+    public Tile createTrap() {
+        return new TrapTile();
     }
 
     @Override
-    public Tile createEntry(int cost) {
-        return new EntryTile(cost);
+    public Tile createEntry() {
+        return new EntryTile();
     }
 
     @Override
-    public Tile createTreasure(int cost) {
-        return new TreasureTile(cost);
+    public Tile createTreasure() {
+        return new TreasureTile();
     }
 }

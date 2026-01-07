@@ -103,7 +103,7 @@ class MoveManagerTest {
         // Place une TrapTile sur la case d'arrivée
         // ⚠️ adapte le constructeur si besoin
 
-        dungeon.grid().cellAt(piege).setTile(new TrapTile(10,0));
+        dungeon.grid().cellAt(piege).setTile(new TrapTile());
 
         int hpAvant = aragorn.getHp();
 

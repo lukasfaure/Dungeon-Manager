@@ -13,6 +13,8 @@ public abstract class Hero implements Occupant {
 
     public abstract int attack();
 
+    public abstract String type();
+
     @Override
     public boolean isDead() {
         return hp <= 0;
@@ -27,4 +29,5 @@ public abstract class Hero implements Occupant {
     public void setHp(int hp) {
         this.hp = hp;
     }
+
 }
