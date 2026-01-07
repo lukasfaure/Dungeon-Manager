@@ -1,4 +1,4 @@
-package fr.communautedelanneau.dungeon.core.model.manager;
+package fr.communautedelanneau.dungeon.core.model;
 
 import fr.communautedelanneau.dungeon.core.ai.*;
 import fr.communautedelanneau.dungeon.core.model.*;
