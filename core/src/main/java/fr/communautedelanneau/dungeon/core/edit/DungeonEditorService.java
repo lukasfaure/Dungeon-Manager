@@ -4,6 +4,8 @@ import java.util.List;
 
 import fr.communautedelanneau.dungeon.core.factory.monster.DefaultMonsterCreator;
 import fr.communautedelanneau.dungeon.core.factory.monster.MonsterCreator;
+import fr.communautedelanneau.dungeon.core.factory.tile.DefaultTileCreator;
+import fr.communautedelanneau.dungeon.core.factory.tile.TileCreator;
 import fr.communautedelanneau.dungeon.core.model.Cell;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
 import fr.communautedelanneau.dungeon.core.model.Position;
@@ -66,7 +68,6 @@ public class DungeonEditorService {
                     return new EditResult("Pas assez de budget ! (Coût: " + cost + ", Reste: " + budgetManager.remaining() + ")", false);
                 }
                 cell.setTile(floor);
-                System.out.println("DEBUG DungeonEditor ligne 76 : " + floor.type());
             }
 
             case "trap" -> {
@@ -77,7 +78,6 @@ public class DungeonEditorService {
                     return new EditResult("Pas assez de budget ! (Coût: " + cost + ", Reste: " + budgetManager + ")", false);
                 }
                 cell.setTile(trap);
-                System.out.println("DEBUG DungeonEditor ligne 76 : " + trap.type());
             }
 
             case "wall" -> {
@@ -88,7 +88,20 @@ public class DungeonEditorService {
                     return new EditResult("Pas assez de budget ! (Coût: " + cost + ", Reste: " + budgetManager + ")", false);
                 }
                 cell.setTile(wall);
-                System.out.println("DEBUG DungeonEditor ligne 76 : " + wall.type());
+            }
+
+            case "entry" -> {
+                remove_entry();
+                place_new_entry(cell);
+                //System.out.println("DEBUG DungeonEditor ligne 98 : cell.getTile().type() : " + cell.getTile().type());
+
+            }
+
+            case "treasure" -> {
+                remove_treasure();
+                place_new_treasure(cell);
+                //System.out.println("DEBUG DungeonEditor ligne 98 : cell.getTile().type() : " + cell.getTile().type());
+
             }
         }
 
@@ -96,11 +109,53 @@ public class DungeonEditorService {
     this.budgetManager.spend(cost);
 
     // 5. On retourne le succès
+
     return new EditResult("Succès : " + tileId + " placé. (Reste : " + this.budgetManager.remaining() + ")", true);
     }
 
+    // Retire l'ancienne entry
+    private void remove_entry() {
 
+        // On récupere sa case pour la retirer
+        Position position_old_entry = dungeon.entry();
+        Cell old_cell = dungeon.grid().cellAt(position_old_entry);
+        TileCreator creator = new DefaultTileCreator();
+        Tile floor = creator.createFloor();
 
+        // Remplacement par une case floor
+        old_cell.setTile(floor);
+
+    }
+
+    public void place_new_entry(Cell new_cell) {
+        TileCreator creator = new DefaultTileCreator(); 
+        Tile entry = creator.createEntry();
+
+        new_cell.setTile(entry);
+        dungeon.setEntry(new_cell.getPosition());
+    }
+
+    // Retire l'ancienne entry
+    private void remove_treasure() {
+
+        // On récupere sa case pour la retirer
+        Position position_old_treasure = dungeon.treasure();
+        Cell old_cell = dungeon.grid().cellAt(position_old_treasure);
+        TileCreator creator = new DefaultTileCreator();
+        Tile floor = creator.createFloor();
+
+        // Remplacement par une case floor
+        old_cell.setTile(floor);
+
+    }
+
+    public void place_new_treasure(Cell new_cell) {
+        TileCreator creator = new DefaultTileCreator(); 
+        Tile treasure = creator.createTreasure();
+
+        new_cell.setTile(treasure);
+        dungeon.setTreasure(new_cell.getPosition());
+    }
 
     public EditResult remove(Position pos) {
 
@@ -136,7 +191,7 @@ public class DungeonEditorService {
                 cost = tile.cost();
                 cell.setTile(floor);
 
-                System.out.println("DEBUG DungeonEditor ligne 76 : " + tile.type());
+                //System.out.println("DEBUG DungeonEditor ligne 76 : " + tile.type());
             }
 
             case "WallTile" -> {
@@ -144,6 +199,14 @@ public class DungeonEditorService {
                 cell.setTile(floor);
 
                 //System.out.println("DEBUG DungeonEditor ligne 76 : " + wall.type());
+            }
+
+            case "EntryTile" -> {
+                return new EditResult("Impossible de supprimer l'entrée ! Cependant vous pouvez la déplacer via le mot-clé \"place entry x y\"", false);
+            }
+
+            case "TreasureTile" -> {
+                return new EditResult("Impossible de supprimer le trésor ! Cependant vous pouvez la déplacer via le mot-clé \"place treasure x y\"", false);
             }
         }
 
