@@ -20,6 +20,7 @@ Le projet étant développé sur une durée courte, l’architecture doit rester
 ## Décisions
 
 ### 1) Architecture générale
+
 Nous adoptons une architecture modulaire de type MVC (inspiration) via un projet Maven multi-modules.
 Le projet est structuré en modules Maven indépendants (`core`, `tui`, `web`) afin de garantir une séparation stricte entre moteur métier et interfaces:
 
