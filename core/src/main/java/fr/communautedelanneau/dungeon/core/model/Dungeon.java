@@ -48,6 +48,6 @@ public final class Dungeon {
 
     // 32x32 entrée en (0;0) et treasure en (31,31)
     public static Dungeon createDefault(){
-        return create(32,32, new Position(0, 0), new Position(31, 31));
+        return create(16,16, new Position(0, 0), new Position(15, 15));
     }
 }
