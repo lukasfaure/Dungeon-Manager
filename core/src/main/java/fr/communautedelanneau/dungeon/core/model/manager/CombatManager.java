@@ -7,7 +7,6 @@ import fr.communautedelanneau.dungeon.core.model.Occupant;
 import fr.communautedelanneau.dungeon.core.model.Position;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 import fr.communautedelanneau.dungeon.core.model.monster.Monster;
-import java.util.List;
 
 public class CombatManager {
     private final Dungeon dungeon;
@@ -23,11 +22,12 @@ public class CombatManager {
         for (int y = 0; y < grid.height(); y++) {
             for (int x = 0; x < grid.width(); x++) {
                 Position monsterPos = new Position(x, y);
-                List<Monster> monsters = grid.cellAt(monsterPos).getMonsters(); //on recupere le monstre
+                Monster monsters = grid.cellAt(monsterPos).getMonsters(); //on recupere le monstre
                 
-                for (Monster m : monsters) {
-                    executeMonsterAttack(m, monsterPos); //on attaque
-                }
+                if (monsters != null) {
+                    executeMonsterAttack(monsters, monsterPos); 
+                } //on attaque
+                
             }
         }
     }
@@ -58,11 +58,10 @@ public class CombatManager {
         Position hPos = findHeroPosition(hero);
         if (hPos == null) return;
         Cell cell = dungeon.grid().cellAt(hPos);
-        for (Monster m : List.copyOf(cell.getMonsters())) {
-            m.applyDamage(hero.attack());
-            if (m.isDead()) {
-                cell.removeMonster(m); //on retire le monstre mort du cell
-            }
+        Monster m = cell.getMonsters();
+        m.applyDamage(hero.attack());
+        if (m.isDead()) {
+            cell.removeMonster(m); //on retire le monstre mort du cell
         }
     }
 

@@ -1,14 +1,15 @@
 package fr.communautedelanneau.dungeon.core.model.manager;
 
-import fr.communautedelanneau.dungeon.core.ai.*;
-import fr.communautedelanneau.dungeon.core.model.Dungeon;
-import fr.communautedelanneau.dungeon.core.model.Grid;
-import fr.communautedelanneau.dungeon.core.model.Position;
-import fr.communautedelanneau.dungeon.core.model.hero.*;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
+
+import fr.communautedelanneau.dungeon.core.ai.HeroAiService;
+import fr.communautedelanneau.dungeon.core.model.Dungeon;
+import fr.communautedelanneau.dungeon.core.model.Grid;
+import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 
 public class WaveManager {
     private final List<Hero> activeHeroes = new ArrayList<>();
@@ -49,7 +50,7 @@ public class WaveManager {
             for (int x = 0; x < g.width(); x++) {
                 Position p = new Position(x, y);
                 if (g.cellAt(p).getOccupant() == hero) {
-                    return !g.cellAt(p).getMonsters().isEmpty();
+                    return g.cellAt(p).getMonsters() != null;
                 }
             }
         }
