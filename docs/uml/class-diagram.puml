@@ -1,2 +1,260 @@
 @startuml
+skinparam style strictuml
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+hide circle
+
+' (Optionnel mais aide beaucoup certains renderers)
+!pragma layout smetana
+
+' Evite les soucis de generics Java dans PlantUML
+class "List<Monster>" as ListOfMonster
+
+' ===== CORE =====
+package "core.app" {
+  class GameFacade <<Facade, Singleton>> {
+    - static instance : GameFacade
+    - dungeon : Dungeon
+    - editor : DungeonEditorService
+    + getInstance() : GameFacade
+    + dungeon() : Dungeon
+    + editor() : DungeonEditorService
+  }
+}
+
+package "core.model" {
+  class Dungeon {
+    - grid : Grid
+    - entry : Position
+    - treasure : Position
+    + createDefault() : Dungeon
+  }
+
+  class Grid {
+    - width : int
+    - height : int
+    - cells : Cell[][]
+    + isInside(p : Position) : boolean
+    + cellAt(p : Position) : Cell
+  }
+
+  class Cell {
+    - position : Position
+    - tile : Tile
+    - heroOccupant : Occupant
+    - monsters : ListOfMonster
+    + isEmpty() : boolean
+  }
+
+  class Position <<ValueObject>> {
+    - x : int
+    - y : int
+    + x() : int
+    + y() : int
+  }
+
+  interface Occupant {
+    + getHp() : int
+    + setHp(hp : int) : void
+    + isDead() : boolean
+  }
+}
+
+package "core.model.tile" {
+  interface Tile {
+    + type() : String
+    + isWalkable() : boolean
+    + cost() : int
+    + accept(v : TileVisitor, cell : Cell) : void
+  }
+
+  class FloorTile
+  class WallTile
+  class TrapTile {
+    - damage : int
+  }
+  class EntryTile
+  class TreasureTile
+
+  class TileTypes <<utility>> {
+    + FLOOR : String
+    + WALL : String
+    + TRAP : String
+    + ENTRY : String
+    + TREASURE : String
+  }
+
+  class TileFactory <<utility>> {
+    + create(type : String) : Tile
+  }
+}
+
+package "core.model.hero" {
+  abstract class Hero {
+    - hp : int
+    - moveStrategy : MoveStrategy
+    + attack() : int
+    + damage(d : int) : void
+  }
+
+  class Aragorn
+  class Gandalf
+  class Gimli
+}
+
+package "core.model.monster" {
+  abstract class Monster {
+    - hp : int
+    - portee : int
+    - cost : int
+    + attack() : int
+    + applyDamage(d : int) : void
+  }
+
+  class Goblin
+  class Urukhai
+  class Nazgul
+}
+
+package "core.model.visitor" {
+  interface TileVisitor {
+    + visit(t : Tile, cell : Cell) : void
+  }
+
+  class DamageVisitor {
+    - damage : int
+  }
+}
+
+package "core.edit" {
+  class DungeonEditorService {
+    - dungeon : Dungeon
+    - remainingBudget : int
+    + place(pos : Position, tile : Tile) : EditResult
+    + remove(pos : Position) : EditResult
+  }
+
+  class EditResult {
+    + success : boolean
+    + code : String
+    + message : String
+  }
+}
+
+package "core.ai" {
+  interface MoveStrategy {
+    + nextMove(d : Dungeon, from : Position, target : Position) : Position
+  }
+
+  class ShortestPathStrategy
+}
+
+' ===== TUI =====
+package "tui" {
+  class Main
+  class TuiController
+}
+
+package "tui.commands" {
+  interface Command
+  class ShowCommand
+  class PlaceCommand
+  class RemoveCommand
+}
+
+package "tui.render" {
+  class DungeonRenderer
+  class SymbolMapper
+}
+
+package "tui.adapter" {
+  class TileIdAdapter <<Adapter>> {
+    + toTileType(tileId : String) : String
+  }
+}
+
+' ===== WEB =====
+package "web" {
+  class WebServer
+}
+
+package "web.controller" {
+  class DungeonController
+}
+
+package "web.dto" {
+  class DungeonDto
+  class PositionDto
+  class TileEditRequest
+  class EditResultDto
+}
+
+package "web.render" {
+  class WebSymbolMapper
+}
+
+' ===== Relations =====
+GameFacade --> Dungeon
+GameFacade --> DungeonEditorService
+
+Dungeon o-- Grid
+Dungeon o-- Position : entry
+Dungeon o-- Position : treasure
+
+Grid o-- Cell
+Cell o-- Position
+Cell o-- Tile
+Cell o-- Occupant
+Cell o-- Monster
+Cell ..> ListOfMonster
+
+Tile <|.. FloorTile
+Tile <|.. WallTile
+Tile <|.. TrapTile
+Tile <|.. EntryTile
+Tile <|.. TreasureTile
+
+Occupant <|.. Hero
+Occupant <|.. Monster
+
+Hero <|-- Aragorn
+Hero <|-- Gandalf
+Hero <|-- Gimli
+
+Monster <|-- Goblin
+Monster <|-- Urukhai
+Monster <|-- Nazgul
+
+TileVisitor <|.. DamageVisitor
+MoveStrategy <|.. ShortestPathStrategy
+Hero --> MoveStrategy
+
+TileFactory ..> Tile
+TileIdAdapter ..> TileTypes
+TileFactory ..> TileTypes
+
+TuiController --> Command
+ShowCommand ..> GameFacade
+PlaceCommand ..> GameFacade
+RemoveCommand ..> GameFacade
+DungeonRenderer ..> SymbolMapper
+DungeonRenderer ..> Dungeon
+
+WebServer --> DungeonController
+DungeonController ..> GameFacade
+DungeonController --> DungeonDto
+DungeonDto --> PositionDto
+DungeonController --> TileEditRequest
+DungeonController --> EditResultDto
+WebSymbolMapper ..> Cell
+
+note right of Grid
+Convention projet : 32x32
+end note
+
+note right of SymbolMapper
+Mapping de symboles uniquement UI
+(core sans symbol()).
+end note
+
 @enduml

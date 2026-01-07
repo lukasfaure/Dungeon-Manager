@@ -20,7 +20,10 @@ Le projet étant développé sur une durée courte, l’architecture doit rester
 ## Décisions
 
 ### 1) Architecture générale
-Nous adoptons une architecture modulaire de type MVC (inspiration) via un projet Maven multi-modules :
+
+Nous adoptons une architecture modulaire de type MVC (inspiration) via un projet Maven multi-modules.
+Le projet est structuré en modules Maven indépendants (`core`, `tui`, `web`) afin de garantir une séparation stricte entre moteur métier et interfaces:
+
 
 - `core`  
   Contient l’ensemble de la logique métier :
@@ -43,6 +46,8 @@ Nous adoptons une architecture modulaire de type MVC (inspiration) via un projet
   - API REST ;
   - ressources statiques (HTML/CSS/JS) ;
   - appels au moteur `core` uniquement.
+  - Les échanges Web se font exclusivement via des DTO (JSON), les entités du core ne sont jamais exposées directement.
+
 
 Cette séparation garantit :
 - l’absence de duplication de logique métier ;
@@ -66,16 +71,18 @@ Ce choix suit le principe **GRASP Controller** : les interfaces ne manipulent pa
 ### 3) Modèle de domaine (vue d’ensemble)
 Le domaine est structuré autour des concepts suivants :
 - `Dungeon`, `Grid`, `Cell`
-- `Tile` / `TileType`
+- `Tile` et implémentations concrètes (`FloorTile`, `WallTile`, `TrapTile`, etc.)
 - `Hero`
 - `Monster`
 
 Chaque `Cell` contient :
 - exactement une `Tile` ;
-- au plus un `Hero` ;
+- au plus un occupant de type `Occupant` (héros) ;
 - zéro ou plusieurs `Monster` (monstres empilables).
 
 Ce choix simplifie la gestion des déplacements des héros tout en autorisant des comportements plus riches via l’empilement des monstres.
+
+- La taille de la grille est fixée à 32×32 afin de simplifier les règles, l’IA et le rendu UI.
 
 ---
 
@@ -83,7 +90,7 @@ Ce choix simplifie la gestion des déplacements des héros tout en autorisant de
 L’application des effets liés aux tuiles est réalisée via le pattern **Visitor**.
 
 Décision :
-- chaque `Tile` expose une méthode `accept(TileEffectVisitor visitor, Hero hero, Cell cell)` ;
+- chaque `Tile` expose une méthode `accept(TileEffectVisitor visitor, Occupant occupant, Cell cell)` ;
 - `TileEffectVisitor` définit une méthode `visit(...)` pour chaque type concret de `Tile` (`FloorTile`, `TrapTile`, `WallTile`, etc.) ;
 - lors de la simulation, `WaveSimulator` déclenche l’application des effets en appelant `tile.accept(visitor, hero, cell)`.
 
@@ -96,8 +103,7 @@ Objectifs :
 
 ### 5) Services métier et règles
 Les règles sont encapsulées dans des services dédiés :
-- `DungeonEditorService` : placement et retrait de `Tile`, gestion du budget, validations ;
-- `BudgetManager` : gestion du budget restant, dépenses et remboursements ;
+- `DungeonEditorService` : placement et retrait de `Tile`, validations et gestion du budget d’édition.
 - `PlacementValidator` : validation des contraintes (hors grille, tuiles spéciales, budget insuffisant, etc.).
 
 Ces composants correspondent au principe **GRASP Pure Fabrication** afin d’améliorer la cohésion et la testabilité.
@@ -120,7 +126,28 @@ Cette organisation permet l’ajout de nouvelles stratégies sans modification d
 
 ---
 
-### 7) Usage de Singletons
+### 7) Mise à jour des interfaces via Observer
+Les interfaces (TUI et Web) doivent refléter l’état courant du jeu (déplacement des héros, dégâts, mort, fin de vague) tout en respectant la contrainte **“aucune logique métier dans l’UI”** et un **moteur `core` indépendant**.
+
+Décision :
+- le module `core` prévoit un mécanisme d’événements de jeu basé sur le pattern **Observer**, destiné à notifier les interfaces des changements d'état du moteur.
+- le moteur (`GameFacade`, `WaveSimulator`) joue le rôle de **Subject** (Observable) ;
+- les couches UI (TUI, Web) jouent le rôle d’**Observers** ;
+- le `core` publie des événements métier (ex. `HeroMoved`, `HeroDamaged`, `HeroDied`, `WaveEnded`) sans dépendre des classes d’UI.
+
+Objectifs :
+- découpler totalement `core` des interfaces (faible couplage) ;
+- permettre plusieurs vues simultanées (TUI + Web) ;
+- faciliter l’ajout d’une nouvelle interface sans modifier le moteur.
+
+Conséquences :
+- le moteur devient la source unique de vérité ;
+- les interfaces se contentent d’observer et d’afficher ;
+- une légère complexité supplémentaire est introduite, mais reste localisée.
+
+---
+
+### 8) Usage de Singletons
 Les classes suivantes sont implémentées sous forme de Singleton :
 - `Dungeon` : représente le donjon courant ;
 - `GameFacade` : point d’accès unique au moteur pour les interfaces.
@@ -135,7 +162,7 @@ Contraintes :
 
 ---
 
-### 8) Persistance
+### 9) Persistance
 La persistance est isolée derrière :
 - l’interface `DungeonRepository` ;
 - l’implémentation `JsonDungeonRepository`.
@@ -143,7 +170,7 @@ La persistance est isolée derrière :
 Le format JSON est retenu pour sa simplicité, sa lisibilité et sa compatibilité avec l’interface Web.
 
 ---
-### 9) Commandes TUI via le pattern Command
+### 10) Commandes TUI via le pattern Command
 Le module `tui` implémente les actions utilisateur (ex. `show`, `place`, `remove`, `addmonster`, `quit`) via le pattern **Command**.
 
 Décision :
@@ -161,12 +188,15 @@ Objectifs :
 Conséquence :
 - l’ajout d’une commande se fait par ajout d’une nouvelle classe (ex. `PlaceCommand`) et l’enregistrement correspondant dans `CommandParser`.
 
-### 10) Principes et patterns retenus
+### 11) Principes et patterns retenus
 - **GRASP**
   - Controller : `GameFacade`
   - Information Expert : `Dungeon`, `Grid`, `Cell`
   - Low Coupling / High Cohesion : séparation stricte `core` / UI
-  - Creator : `TileFactory`, `HeroFactory`, `MonsterFactory`
+  - Creator :
+    - `HeroCreator` : un creator par type de héros (Factory Method)
+    - `TileCreator` : factory centralisée pour les tuiles (objets passifs)
+    - `MonsterCreator` : factory centralisée pour les monstres
   - Pure Fabrication : `WaveSimulator`, `PlacementValidator`, `JsonDungeonRepository`
 
 - **Design Patterns**
@@ -175,6 +205,8 @@ Conséquence :
   - Factory : création de `Tile` et d’entités
   - Visitor : `TileEffectVisitor`
   - Singleton : `Dungeon`, `GameFacade`
+  - Observer : notification des changements d’état du moteur vers TUI et Web
+
 
 ---
 
@@ -220,4 +252,8 @@ Option non retenue.
 - Diagramme de classes : `docs/uml/class-diagram.puml`
 
 ## Date
-DAY 1
+DAY 2
+
+
+
+
