@@ -15,6 +15,7 @@ public class WaveEditorService {
     private final CombatManager combatManager;
     private final MoveManager moveManager;
     private final HeroAiService aiService;
+    private int currentLevel;
 
     private final List<Hero> currentWave = new ArrayList<>();
 
@@ -24,6 +25,7 @@ public class WaveEditorService {
         this.moveManager = new MoveManager(dungeon);
         this.aiService = new HeroAiService(dungeon, moveManager, new BfsStrategy());
         this.waveManager = new WaveManager(dungeon, aiService, combatManager);
+        this.currentLevel=1;
     }
     /**
      * Prépare une vague par défaut selon le niveau choisi.
@@ -57,10 +59,25 @@ public class WaveEditorService {
         System.out.println("Vague validée et prête à entrer !");
     }
 
+    public void startNewWave() {
+        System.out.println("--- DÉBUT DU NIVEAU " + currentLevel + " ---");
+        prepareLevelWave(currentLevel);
+        createWave(); 
+        currentLevel++; 
+    }
+
+    public void checkAndProgress() {
+        if (waveManager.isWaveEmpty()) {
+            System.out.println("\n--- TOUS LES HÉROS SONT MORTS ---");
+            startNewWave(); 
+        }
+    }
+
     public void playNextTurn() {
         waveManager.nextTurn();
     }
 
     public WaveManager getWaveManager() { return waveManager; }
     public CombatManager getCombatManager() { return combatManager; }
+    public int getCurrentLevel() { return currentLevel - 1; }
 }

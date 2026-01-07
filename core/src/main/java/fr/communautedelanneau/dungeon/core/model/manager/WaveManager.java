@@ -67,6 +67,10 @@ public class WaveManager {
         return null;
     }
 
+    public boolean isWaveEmpty() {
+        return activeHeroes.isEmpty() && waitingQueue.isEmpty();
+    }
+
     /*
     on fait spawn les heros un par un, si un hero atteint une case où il y a un monstre -> il attack 
     sinon il avance en fonction de sa stratégie
@@ -85,6 +89,12 @@ public class WaveManager {
                 combatManager.handleHeroAttack(hero);
             } else {
                 aiService.step(hero);
+            }
+            //condition de victoire
+            Position pos = findHeroPosition(hero);
+            if (pos != null && pos.equals(dungeon.treasure())) {
+                System.out.println("VICTOIRE ! Le trésor a été atteint");
+                return; 
             }
         }
         trySpawnNextHero();
