@@ -1,18 +1,17 @@
 package fr.communautedelanneau.dungeon.web.controller;
 
-
-
-
-
 import com.google.gson.Gson;
 
 import fr.communautedelanneau.dungeon.core.app.GameFacade;
+import fr.communautedelanneau.dungeon.core.edit.EditResult;
+import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.web.adapter.WebTileAdapter;
 import fr.communautedelanneau.dungeon.web.dto.DungeonDtoMapper;
 import fr.communautedelanneau.dungeon.web.dto.EditResultDto;
+import fr.communautedelanneau.dungeon.web.dto.TileEditRequest;
 import static spark.Spark.delete;
 import static spark.Spark.get;
 import static spark.Spark.post;
-
 
 public final class DungeonController {
 
@@ -21,6 +20,7 @@ public final class DungeonController {
     private DungeonController() {}
 
     public static void registerRoutes() {
+
         get("/api/health", (req, res) -> "ok");
 
         get("/api/dungeon", (req, res) -> {
@@ -29,65 +29,88 @@ public final class DungeonController {
             var dto = DungeonDtoMapper.toDto(dungeon);
             return gson.toJson(dto);
         });
-        post("/api/tiles", (req, res) -> {
-            res.type("application/json");
-            res.status(501); // Not Implemented
-            return gson.toJson(EditResultDto.ko("NOT_IMPLEMENTED", "Placement de tuile non encore implémenté côté core."));
-        });
 
-        delete("/api/tiles", (req, res) -> {
-            res.type("application/json");
-            res.status(501);
-            return gson.toJson(EditResultDto.ko("NOT_IMPLEMENTED", "Suppression de tuile non encore implémentée côté core."));
-        });
-
-                
         get("/", (req, res) -> {
-            res.redirect("/index.html"); 
+            res.redirect("/index.html");
             return null;
         });
 
         get("/game", (req, res) -> {
-
             res.redirect("/game.html");
             return null;
         });
-        /* 
+
         post("/api/tiles", (req, res) -> {
             res.type("application/json");
 
-            TileEditRequest body = gson.fromJson(req.body(), TileEditRequest.class);
+            try {
+                TileEditRequest body = gson.fromJson(req.body(), TileEditRequest.class);
+                if (body == null) {
+                    res.status(400);
+                    return gson.toJson(EditResultDto.ko("BAD_REQUEST", "Body JSON invalide"));
+                }
 
-            var facade = GameFacade.getInstance();
-            var pos = new Position(body.x(), body.y());
-            var tile = WebTileAdapter.toTile(body.tile());
+                var facade = GameFacade.getInstance();
+                var pos = new Position(body.x(), body.y());
 
-            var result = facade.editor().place(pos, tile);
+                // UI: "WallTile" -> Core: "wall"
+                var tileId = WebTileAdapter.toCoreTileId(body.tile());
 
-            if (result.success) {
-                return gson.toJson(EditResultDto.ok(result.message));
+                // Core attendu : place(String tileId, Position pos)
+                EditResult result = facade.editor().place(tileId, pos);
+
+                if (result.success) {
+                    return gson.toJson(EditResultDto.ok(result.message));
+                }
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("EDIT_FAILED", result.message));
+
+            } catch (IllegalArgumentException e) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("BAD_REQUEST", e.getMessage()));
+            } catch (Exception e) {
+                res.status(500);
+                return gson.toJson(EditResultDto.ko("INTERNAL_ERROR", "Erreur serveur"));
             }
-            res.status(400);
-            return gson.toJson(EditResultDto.ko(result.code, result.message));
         });
 
         delete("/api/tiles", (req, res) -> {
             res.type("application/json");
 
-            int x = Integer.parseInt(req.queryParams("x"));
-            int y = Integer.parseInt(req.queryParams("y"));
+            try {
+                String xs = req.queryParams("x");
+                String ys = req.queryParams("y");
 
-            var facade = GameFacade.getInstance();
-            var pos = new Position(x, y);
+                if (xs == null || ys == null) {
+                    res.status(400);
+                    return gson.toJson(EditResultDto.ko("BAD_REQUEST", "Paramètres manquants: x et y"));
+                }
 
-            var result = facade.editor().remove(pos);
+                int x = Integer.parseInt(xs);
+                int y = Integer.parseInt(ys);
 
-            if (result.success) {
-                return gson.toJson(EditResultDto.ok(result.message));
+                var facade = GameFacade.getInstance();
+
+               
+                EditResult result = facade.editor().remove(new Position(x, y));
+
+
+                if (result.success) {
+                    return gson.toJson(EditResultDto.ok(result.message));
+                }
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("EDIT_FAILED", result.message));
+
+            } catch (NumberFormatException e) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("BAD_REQUEST", "x et y doivent être des entiers"));
+            } catch (IllegalArgumentException e) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("BAD_REQUEST", e.getMessage()));
+            } catch (Exception e) {
+                res.status(500);
+                return gson.toJson(EditResultDto.ko("INTERNAL_ERROR", "Erreur serveur"));
             }
-            res.status(400);
-            return gson.toJson(EditResultDto.ko(result.code, result.message));
         });
-        */
     }
 }

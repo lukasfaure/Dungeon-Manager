@@ -1,29 +1,23 @@
 package fr.communautedelanneau.dungeon.web.adapter;
 
-import fr.communautedelanneau.dungeon.core.factory.tile.DefaultTileCreator;
-import fr.communautedelanneau.dungeon.core.factory.tile.TileCreator;
-import fr.communautedelanneau.dungeon.core.model.tile.Tile;
-
 public final class WebTileAdapter {
-
-    // Valeurs par défaut (cost va disparaître plus tard)
-    private static final int DEFAULT_COST = 0;
-    private static final int DEFAULT_TRAP_DAMAGE = 10;
-
-    private static final TileCreator CREATOR = new DefaultTileCreator();
 
     private WebTileAdapter() {}
 
-    public static Tile toTile(String tileId) {
-        if (tileId == null) throw new IllegalArgumentException("tileId is null");
+    /** Convertit les types UI ("WallTile") vers les ids attendus par le core ("wall"). */
+    public static String toCoreTileId(String webTileType) {
+        if (webTileType == null || webTileType.isBlank()) {
+            throw new IllegalArgumentException("tile is required");
+        }
 
-        return switch (tileId.trim().toLowerCase()) {
-            case "floortile", "floor" -> CREATOR.createFloor(DEFAULT_COST);
-            case "walltile", "wall" -> CREATOR.createWall(DEFAULT_COST);
-            case "traptile", "trap" -> CREATOR.createTrap(DEFAULT_TRAP_DAMAGE, DEFAULT_COST);
-            case "entrytile", "entry" -> CREATOR.createEntry(DEFAULT_COST);
-            case "treasuretile", "treasure" -> CREATOR.createTreasure(DEFAULT_COST);
-            default -> throw new IllegalArgumentException("Unknown tile: " + tileId);
+        return switch (webTileType) {
+            case "FloorTile" -> "floor";
+            case "WallTile"  -> "wall";
+            case "TrapTile"  -> "trap";
+            // si un jour vous les autorisez côté core :
+            case "EntryTile" -> "entry";
+            case "TreasureTile" -> "treasure";
+            default -> throw new IllegalArgumentException("Unknown tile type: " + webTileType);
         };
     }
 }
