@@ -2,7 +2,7 @@ package fr.communautedelanneau.dungeon.tui.commands;
 
 import fr.communautedelanneau.dungeon.core.app.GameFacade;
 
-public class CreateWaveCommand implements Command {
+public class WaveCommand implements Command {
     private final String argument;
 
     public CreateWaveCommand(String argument) {
