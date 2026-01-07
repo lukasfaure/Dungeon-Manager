@@ -1,13 +1,21 @@
 package fr.communautedelanneau.dungeon.core.edit;
 
-import fr.communautedelanneau.dungeon.core.ai.HeroAiService;
-import fr.communautedelanneau.dungeon.core.ai.BfsStrategy;
-import fr.communautedelanneau.dungeon.core.model.Dungeon;
-import fr.communautedelanneau.dungeon.core.model.manager.*;
-import fr.communautedelanneau.dungeon.core.model.hero.*;
-
 import java.util.ArrayList;
 import java.util.List;
+
+import fr.communautedelanneau.dungeon.core.ai.BfsStrategy;
+import fr.communautedelanneau.dungeon.core.ai.HeroAiService;
+import fr.communautedelanneau.dungeon.core.model.Dungeon;
+import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
+import fr.communautedelanneau.dungeon.core.model.hero.Gandalf;
+import fr.communautedelanneau.dungeon.core.model.hero.Gimli;
+import fr.communautedelanneau.dungeon.core.model.hero.Hero;
+import fr.communautedelanneau.dungeon.core.model.manager.CombatManager;
+import fr.communautedelanneau.dungeon.core.model.manager.MoveManager;
+import fr.communautedelanneau.dungeon.core.model.manager.WaveManager;
+import fr.communautedelanneau.dungeon.core.model.manager.WaveResult;
+import fr.communautedelanneau.dungeon.core.score.ScoreService;
+import fr.communautedelanneau.dungeon.core.score.WaveSummary;
 
 public class WaveEditorService {
     private final Dungeon dungeon;
@@ -17,6 +25,8 @@ public class WaveEditorService {
     private final HeroAiService aiService;
 
     private final List<Hero> currentWave = new ArrayList<>();
+    private final ScoreService scoreService = new ScoreService();
+
 
     public WaveEditorService(Dungeon dungeon) {
         this.dungeon = dungeon;
@@ -67,4 +77,10 @@ public class WaveEditorService {
 
     public WaveManager getWaveManager() { return waveManager; }
     public CombatManager getCombatManager() { return combatManager; }
+    public WaveSummary getWaveSummary() {
+    WaveResult r = waveManager.getWaveResult();
+    int score = scoreService.computeScore(r);
+    return new WaveSummary(r, score);
+}
+
 }

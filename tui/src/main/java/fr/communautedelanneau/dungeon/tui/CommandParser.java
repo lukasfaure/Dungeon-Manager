@@ -6,8 +6,10 @@ import fr.communautedelanneau.dungeon.tui.commands.HelpCommand;
 import fr.communautedelanneau.dungeon.tui.commands.PlaceCommand;
 import fr.communautedelanneau.dungeon.tui.commands.QuitCommand;
 import fr.communautedelanneau.dungeon.tui.commands.RemoveCommand;
+import fr.communautedelanneau.dungeon.tui.commands.ScoreCommand;
 import fr.communautedelanneau.dungeon.tui.commands.ShowCommand;
 import fr.communautedelanneau.dungeon.tui.commands.UnknownCommand;
+
 
 public class CommandParser {
 
@@ -27,6 +29,7 @@ public class CommandParser {
         Command command = switch (cmd) {
             case "help" -> new HelpCommand();
             case "show" -> new ShowCommand();
+            case "score" -> new ScoreCommand();
             case "place" -> PlaceCommand.from(parts);
             case "remove" -> RemoveCommand.from(parts);
             case "addmonster" -> AddMonsterCommand.from(parts);

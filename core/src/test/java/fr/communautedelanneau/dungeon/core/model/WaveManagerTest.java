@@ -1,14 +1,21 @@
 package fr.communautedelanneau.dungeon.core.model;
 
-import fr.communautedelanneau.dungeon.core.ai.*;
-import fr.communautedelanneau.dungeon.core.model.*;
-import fr.communautedelanneau.dungeon.core.model.hero.*;
-import fr.communautedelanneau.dungeon.core.model.monster.*;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import fr.communautedelanneau.dungeon.core.ai.BfsStrategy;
+import fr.communautedelanneau.dungeon.core.ai.HeroAiService;
+import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
+import fr.communautedelanneau.dungeon.core.model.manager.CombatManager;
+import fr.communautedelanneau.dungeon.core.model.manager.MoveManager;
+import fr.communautedelanneau.dungeon.core.model.manager.WaveManager;
+import fr.communautedelanneau.dungeon.core.model.monster.Goblin;
 
 class WaveManagerTest {
     private Dungeon dungeon;
