@@ -144,3 +144,111 @@ Nous nous interrogions sur le niveau de couplage entre les classes `Hero` et `Ce
 
 ### Remarques
 Nous avons choisi un compromis entre qualité architecturale et contraintes temporelles, en documentant clairement les alternatives possibles.
+
+## Interaction #7
+
+**Date :** 07-01-2026  
+**Outil :** ChatGPT (GPT-5.2)
+
+### Contexte
+Nous devions écrire des tests unitaires pour les commandes de la TUI (`HelpCommand`, `UnknownCommand`, `QuitCommand`, `PlaceCommand`, `RemoveCommand`, `AddMonsterCommand`, `ShowCommand`) sans utiliser Mockito, tout en restant cohérents avec l’architecture existante.
+
+### Prompt
+"fais moi des test pour chaque command"
+
+### Réponse de l’IA (résumé)
+- proposition de tests **JUnit 5** pour chaque commande ;
+- création d’un helper `TestConsole` pour capturer `System.out` ;
+- tests de parsing via les méthodes `from(...)` (Place/Remove/AddMonster) ;
+- `QuitCommand` testé sans Mockito via un fake/stub ;
+- `ShowCommand` testé en **smoke test** (`assertDoesNotThrow`) à cause des dépendances à des singletons/statiques.
+
+### Décision / esprit critique
+- ✅ Conservé : `TestConsole` + tests de parsing et tests des sorties console (Help/Unknown/erreurs)
+- ✏️ Adapté : test de `QuitCommand` selon la structure réelle de `TuiController` (final / overridable / port)
+- ❌ Rejeté : vérifications fines sur `ShowCommand` (impossible sans refactor ou mocking de statics)
+
+### Remarques
+Nous avons volontairement gardé des tests simples et robustes, compatibles avec notre choix “pas de Mockito”. Le smoke test sur `ShowCommand` a ensuite révélé un problème de compilation dans `core`, ce qui a confirmé l’utilité des tests.
+
+---
+
+## Interaction #8
+
+**Date :** 07-01-2026  
+**Outil :** ChatGPT (GPT-5.2)
+
+### Contexte
+Les imports `org.junit` étaient introuvables lors de la compilation des tests : JUnit n’était pas configuré dans le module Maven concerné (TUI).
+
+### Prompt
+"il trouve pas le package org.junit"
+
+### Réponse de l’IA (résumé)
+- ajout de la dépendance Maven **JUnit 5** (`org.junit.jupiter:junit-jupiter`) avec `scope=test` ;
+- ajout / mise à jour de `maven-surefire-plugin` pour exécuter les tests ;
+- vérifications : structure `src/test/java`, imports `org.junit.jupiter.api.Test`, commande `mvn clean test`.
+
+### Décision / esprit critique
+- ✅ Conservé : configuration JUnit 5 + Surefire côté Maven (exécution reproductible)
+- ✏️ Adapté : intégration dans le bon module (`tui`) selon notre multi-modules
+- ❌ Rejeté : solutions dépendant uniquement de l’IDE (non reproductibles en CI)
+
+### Remarques
+Cette interaction a permis d’avoir une configuration test fiable, indépendamment de l’environnement (Windows/Linux) et de l’IDE utilisé.
+
+---
+
+## Interaction #9
+
+**Date :** 07-01-2026  
+**Outil :** ChatGPT (GPT-5.2)
+
+### Contexte
+Nous avions un `git push` rejeté avec `non-fast-forward` sur la branche `feat/tui-shell` : la branche distante contenait des commits supplémentaires (divergence), et nous avions aussi des modifications locales non commitées.
+
+### Prompt
+Copie du message Git :
+"Updates were rejected because the tip of your current branch is behind its remote counterpart..."
+
+### Réponse de l’IA (résumé)
+- explication du `non-fast-forward` (branche distante en avance) ;
+- procédure recommandée : commit ou stash → `git pull --rebase` → push ;
+- mise en garde contre `git push --force` en contexte équipe.
+
+### Décision / esprit critique
+- ✅ Conservé : workflow “commit propre” puis `pull --rebase` (historique linéaire)
+- ✏️ Adapté : ordre exact des commandes en PowerShell Windows
+- ❌ Rejeté : `git push --force` sans précaution (risque d’écraser le travail des autres)
+
+### Remarques
+Le rebase a été privilégié car il garde un historique lisible et cohérent avec une collaboration par branches de features.
+
+---
+
+## Interaction #10
+
+**Date :** 07-01-2026  
+**Outil :** ChatGPT (GPT-5.2)
+
+### Contexte
+Sur Windows, le renommage “uniquement par la casse” n’était pas correctement pris en compte par Git, ce qui empêchait de corriger proprement les fichiers `Tile` (`Entrytile.java` vs `EntryTile.java`, etc.).
+
+### Prompt
+"envoie les commandes pour tous les type de triles"
+
+### Réponse de l’IA (résumé)
+- proposition de renommage en deux étapes pour chaque fichier :
+  `X.java → X_TMP.java → X.java` ;
+- alternative : réindexation forcée (`git rm --cached` puis `git add`) ;
+- explication du problème Windows (case-insensitive) vs CI/Linux (case-sensitive).
+
+### Décision / esprit critique
+- ✅ Conservé : stratégie “rename en deux temps” pour forcer Git à voir le changement de casse
+- ✏️ Adapté : commandes copiables PowerShell avec backticks
+- ❌ Rejeté : renommer uniquement via l’explorateur Windows (pas traçable et souvent inefficace)
+
+### Remarques
+Ce point est important pour garantir la compilation en environnement Linux (GitLab CI), même si Windows masque le problème.
+
+---
