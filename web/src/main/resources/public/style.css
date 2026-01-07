@@ -107,7 +107,8 @@ body {
   width: 100%;
 }
 
-.hud-top, .hud-bottom, .hud-right { pointer-events: auto; }
+.hud-top, .hud-bottom, .hud-right { pointer-events: none; }
+.hud-top *, .hud-bottom *, .hud-right * { pointer-events: auto; }
 
 .hud-top {
   grid-column: 1 / -1;
@@ -330,27 +331,32 @@ body {
 .viewport {
   grid-column: 1 / -1;
   grid-row: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   overflow: auto;
-  perspective: 2000px;
+  padding: 40px;
+  perspective: 1000px;
 }
 
 .dungeon-wrapper {
   transform-style: preserve-3d;
   transition: transform 0.5s ease;
-  padding: 120px;
 }
 
 .dungeon-container {
   --zoom: 1;
+  width: fit-content;
+  height: fit-content;
+  padding: 15px;
+  background: #111;
+  border: 4px solid #333;
+  border-radius: 4px;
   position: relative;
   transform-style: preserve-3d;
-  transform: rotateX(55deg) rotateZ(45deg) scale3d(var(--zoom), var(--zoom), var(--zoom));
-  box-shadow: -40px 40px 100px rgba(0,0,0,0.8);
+  transform: rotateX(60deg) rotateZ(45deg) scale3d(var(--zoom), var(--zoom), var(--zoom));
+  transition: transform 1s ease;
+  box-shadow: -40px 40px 80px rgba(0,0,0,0.8);
   image-rendering: pixelated; 
-  transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .dungeon-grid {
@@ -359,8 +365,9 @@ body {
   grid-template-rows: repeat(32, var(--s));
   gap: 0;
   transform-style: preserve-3d;
-  background: #080808;
-  border: 10px solid #1a1a1a;
+  background: #000;
+  border: 4px solid #111;
+  pointer-events: auto;
 }
 
 .cell {
@@ -369,9 +376,17 @@ body {
   position: relative;
   transform-style: preserve-3d;
   cursor: crosshair;
+  pointer-events: auto;
 }
 
 .cell:hover::after {
+  content: ''; position: absolute; inset: 0;
+  background: rgba(212, 175, 55, 0.3);
+  transform: translateZ(1px);
+  border: 1px solid var(--accent-gold);
+  z-index: 100; pointer-events: none;
+}
+.cell.hovered::after {
   content: ''; position: absolute; inset: 0;
   background: rgba(212, 175, 55, 0.3);
   transform: translateZ(1px);
@@ -387,6 +402,7 @@ body {
   background-repeat: repeat;
   image-rendering: pixelated;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
+  pointer-events: none;
 }
 
 .face-floor { background-image: var(--tex-floor); }

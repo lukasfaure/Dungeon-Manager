@@ -73,7 +73,7 @@ class CombatManagerTest {
         combatManager.handleHeroAttack(aragorn);
 
         assertTrue(goblin.isDead(), "Le goblin devrait être mort");
-        assertTrue(dungeon.grid().cellAt(pos).getMonsters().isEmpty(), "La cellule devrait être nettoyée du monstre");
+        assertNull(dungeon.grid().cellAt(pos).getMonsters(), "La cellule devrait être nettoyée du monstre");
     }
 
     @Test

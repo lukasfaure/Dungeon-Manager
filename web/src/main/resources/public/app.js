@@ -20,6 +20,7 @@ let isPainting = false;
 let paintMode = "place";
 let lastPaintedId = "";
 let suppressClick = false;
+let hoveredCell = null;
 let gamePaused = false;
 let endgameShown = false;
 const AUTO_SPEEDS = [1200, 800, 500];
@@ -148,9 +149,8 @@ if (sym === "H") {
 
 function patchCell(x, y, sym) {
   setCharInDungeon(x, y, sym);
-  const cell = document.getElementById(`cell-${x}-${y}`);
-  if (!cell) return;
-  applyCellFromSymbol(cell, sym);
+  const type = (sym === "H" || sym === "M") ? "FloorTile" : getTileClassFromSymbol(sym);
+  updateSingleCellVisuals(x, y, type, sym);
 }
 
 async function loadDungeon() {
@@ -164,7 +164,12 @@ async function loadDungeon() {
     state.dungeon.rows = Array.isArray(data.rows) ? data.rows.slice() : [];
     state.dungeon.entry = data.entry || null;
     state.dungeon.treasure = data.treasure || null;
-    renderGridFromCache();
+    const grid = document.getElementById("grid");
+    if (grid && grid.children.length === 0) {
+      buildInitialGrid(data);
+    } else {
+      updateGridContent(data);
+    }
     state.actionsSinceSync = 0;
     updateStatus(`Connecté • ${data.width}x${data.height}`);
     refreshStatus();
@@ -176,27 +181,66 @@ async function loadDungeon() {
 }
 
 function renderGridFromCache() {
+  const data = {
+    width: state.dungeon.width,
+    height: state.dungeon.height,
+    rows: state.dungeon.rows
+  };
+  const grid = document.getElementById("grid");
+  if (grid && grid.children.length === 0) buildInitialGrid(data);
+  else updateGridContent(data);
+}
+
+function buildInitialGrid(data) {
   const grid = document.getElementById("grid");
   if (!grid) return;
+  grid.innerHTML = "";
+  grid.style.gridTemplateColumns = `repeat(${data.width}, var(--s))`;
+  grid.style.gridTemplateRows = `repeat(${data.height}, var(--s))`;
 
-  const { width, height, rows } = state.dungeon;
-
-  grid.style.gridTemplateColumns = `repeat(${width}, var(--s))`;
-  grid.style.gridTemplateRows = `repeat(${height}, var(--s))`;
-
-  const frag = document.createDocumentFragment();
-
-  for (let y = 0; y < height; y++) {
-    const rowStr = rows[y] || "";
-    for (let x = 0; x < width; x++) {
-      const sym = rowStr[x] ?? ".";
+  for (let y = 0; y < data.height; y++) {
+    for (let x = 0; x < data.width; x++) {
       const cell = createCellElement(x, y);
-      applyCellFromSymbol(cell, sym);
-      frag.appendChild(cell);
+      grid.appendChild(cell);
     }
   }
+  updateGridContent(data);
+}
 
-  grid.replaceChildren(frag);
+function updateGridContent(data) {
+  data.rows.forEach((rowStr, y) => {
+    for (let x = 0; x < rowStr.length; x++) {
+      const sym = rowStr[x];
+      let type = getTileClassFromSymbol(sym);
+      if (sym === "H" || sym === "M") type = "FloorTile";
+      updateSingleCellVisuals(x, y, type, sym);
+    }
+  });
+}
+
+function updateSingleCell(x, y, type) {
+  updateSingleCellVisuals(x, y, type, getSymbolFromClass(type));
+}
+
+function updateSingleCellVisuals(x, y, type, sym) {
+  const cell = document.getElementById(`cell-${x}-${y}`);
+  if (!cell) return;
+  cell.dataset.type = type;
+  const container = cell.querySelector(".occupant-container");
+  if (container) container.innerHTML = "";
+  if (sym === "H") {
+    if (container) container.innerHTML = '<div class="billboard occupant-hero"></div>';
+  } else if (sym === "M") {
+    if (container) container.innerHTML = '<div class="billboard occupant-monster"></div>';
+  }
+}
+
+function getSymbolFromClass(cls) {
+  if (cls === "WallTile") return "#";
+  if (cls === "TrapTile") return "X";
+  if (cls === "EntryTile") return "E";
+  if (cls === "TreasureTile") return "T";
+  return ".";
 }
 
 function tileToSymbol(tileName) {
@@ -322,6 +366,15 @@ function applyZoom() {
 }
 
 function bindEvents() {
+  document.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const cell = getCellFromEvent(e);
+    if (!cell) return;
+    startPainting(cell, e.pointerId);
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+
   document.getElementById("modePlace")?.addEventListener("click", () => setMode("place"));
   document.getElementById("modeRemove")?.addEventListener("click", () => setMode("remove"));
 
@@ -414,18 +467,14 @@ function bindEvents() {
   const grid = document.getElementById("grid");
   if (grid) {
     grid.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
       const cell = getCellFromEvent(e);
       if (!cell) return;
-      isPainting = true;
-      paintMode = state.mode;
-      lastPaintedId = "";
-      suppressClick = true;
-      grid.setPointerCapture?.(e.pointerId);
-      handleCellAction(cell, paintMode);
+      startPainting(cell, e.pointerId);
     });
 
     grid.addEventListener("pointermove", (e) => {
-      if (!isPainting) return;
+      if (!isPainting || (e.buttons & 1) === 0) return;
       const cell = getCellFromEvent(e);
       if (!cell) return;
       handleCellAction(cell, paintMode);
@@ -446,6 +495,12 @@ function bindEvents() {
       setTimeout(() => { suppressClick = false; }, 0);
     });
 
+    grid.addEventListener("pointerleave", () => {
+      if (hoveredCell) hoveredCell.classList.remove("hovered");
+      hoveredCell = null;
+    });
+
+
     grid.addEventListener("click", (e) => {
       if (suppressClick) return;
       const cell = getCellFromEvent(e);
@@ -460,6 +515,14 @@ function bindEvents() {
       handleCellAction(cell, "remove");
     });
   }
+
+  document.addEventListener("mousemove", (e) => {
+    const cell = getCellFromEvent(e);
+    if (cell === hoveredCell) return;
+    if (hoveredCell) hoveredCell.classList.remove("hovered");
+    hoveredCell = cell;
+    if (hoveredCell) hoveredCell.classList.add("hovered");
+  });
 }
 
 function getCellFromEvent(e) {
@@ -470,6 +533,17 @@ function getCellFromEvent(e) {
     if (el.classList?.contains("cell")) return el;
   }
   return null;
+}
+
+function startPainting(cell, pointerId) {
+  if (isPainting) return;
+  isPainting = true;
+  paintMode = state.mode;
+  lastPaintedId = "";
+  suppressClick = true;
+  const grid = document.getElementById("grid");
+  grid?.setPointerCapture?.(pointerId);
+  handleCellAction(cell, paintMode);
 }
 
 function handleCellAction(cell, mode) {

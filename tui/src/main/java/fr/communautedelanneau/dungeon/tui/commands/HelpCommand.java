@@ -13,7 +13,7 @@ public class HelpCommand implements Command {
                   start (lance la vague)
                   n (prochain tour)
                   remove <x> <y>
-                  addmonster <x> <y>
+                  addmonster <kind> <x> <y>
                   quit
                 """);
     }

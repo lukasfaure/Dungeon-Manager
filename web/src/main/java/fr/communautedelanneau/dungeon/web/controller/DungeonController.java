@@ -1,15 +1,18 @@
 package fr.communautedelanneau.dungeon.web.controller;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.google.gson.Gson;
 
 import fr.communautedelanneau.dungeon.core.app.GameFacade;
 import fr.communautedelanneau.dungeon.core.edit.EditResult;
-import fr.communautedelanneau.dungeon.core.model.Position;
-import fr.communautedelanneau.dungeon.web.adapter.WebTileAdapter;
 import fr.communautedelanneau.dungeon.core.model.Cell;
 import fr.communautedelanneau.dungeon.core.model.Grid;
+import fr.communautedelanneau.dungeon.core.model.Position;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 import fr.communautedelanneau.dungeon.core.model.monster.Monster;
+import fr.communautedelanneau.dungeon.web.adapter.WebTileAdapter;
 import fr.communautedelanneau.dungeon.web.dto.ActorDto;
 import fr.communautedelanneau.dungeon.web.dto.BudgetDto;
 import fr.communautedelanneau.dungeon.web.dto.DungeonDtoMapper;
@@ -18,8 +21,6 @@ import fr.communautedelanneau.dungeon.web.dto.MonsterRequest;
 import fr.communautedelanneau.dungeon.web.dto.StatusDto;
 import fr.communautedelanneau.dungeon.web.dto.TileEditRequest;
 import fr.communautedelanneau.dungeon.web.dto.WaveStatusDto;
-import java.util.ArrayList;
-import java.util.List;
 import static spark.Spark.delete;
 import static spark.Spark.get;
 import static spark.Spark.post;
@@ -186,7 +187,8 @@ public final class DungeonController {
                     if (occ instanceof Hero hero) {
                         heroes.add(new ActorDto(hero.type(), hero.getHp(), x, y));
                     }
-                    for (Monster monster : cell.getMonsters()) {
+                    Monster monster = cell.getMonsters();
+                    if (monster != null) {
                         monsters.add(new ActorDto(monster.type(), monster.getHp(), x, y));
                     }
                 }

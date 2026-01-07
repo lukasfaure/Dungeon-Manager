@@ -14,7 +14,7 @@ public final class WebSymbolMapper {
 
      public static char symbolOf(Cell cell) {
        if (cell.getOccupant() != null) return 'H';
-       if (!cell.getMonsters().isEmpty()) return 'M';
+       if (cell.getMonsters() != null) return 'M';
         Tile tile = cell.getTile();
 
         if (tile instanceof EntryTile) return 'E';

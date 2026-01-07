@@ -63,7 +63,7 @@ public class WaveManager {
             for (int x = 0; x < g.width(); x++) {
                 Position p = new Position(x, y);
                 if (g.cellAt(p).getOccupant() == hero) {
-                    return !g.cellAt(p).getMonsters().isEmpty();
+                    return g.cellAt(p).getMonsters() != null;
                 }
             }
         }
