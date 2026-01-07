@@ -12,7 +12,7 @@ class PlaceCommandTest {
         Command cmd = PlaceCommand.from(new String[]{"place", "wall", "1"}); // length != 4
 
         String out = TestConsole.captureStdout(cmd::execute);
-        assertTrue(out.contains("Usage: place <floor|wall|trap> <x> <y>"));
+        assertTrue(out.contains("Usage: place <floor|wall|trap|entry|treasure> <x> <y>"));
         assertFalse(cmd.isMutating());
     }
 
@@ -32,7 +32,7 @@ class PlaceCommandTest {
 
         String out = TestConsole.captureStdout(cmd::execute);
         assertTrue(out.contains("Invalid coordinates"));
-        assertTrue(out.contains("Usage: place <floor|wall|trap> <x> <y>"));
+        assertTrue(out.contains("Usage: place <floor|wall|trap|entry|treasure> <x> <y>"));
         assertFalse(cmd.isMutating());
     }
 
