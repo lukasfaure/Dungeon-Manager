@@ -13,6 +13,7 @@ import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
 import fr.communautedelanneau.dungeon.core.model.hero.Gimli;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 import fr.communautedelanneau.dungeon.core.model.manager.MoveManager;
+import fr.communautedelanneau.dungeon.core.model.tile.Tile;
 import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
 
 class MoveManagerTest {
@@ -114,5 +115,37 @@ class MoveManagerTest {
         assertTrue(aBouge, "Le héros doit pouvoir entrer sur une TrapTile (walkable)");
         assertEquals(aragorn, dungeon.grid().cellAt(piege).getOccupant(), "Aragorn doit être sur la case piège");
         assertEquals(Math.max(0, hpAvant - 10), aragorn.getHp(), "Aragorn doit perdre 10 HP en entrant sur le piège");
+    }
+
+    @Test
+    void testPiegeEstConsommeEtDevientSolApresPassage() {
+        // Arrange
+        Position depart = new Position(5, 5);
+        Position posPiege = new Position(6, 5); // Juste à droite
+
+        dungeon.grid().cellAt(depart).setOccupant(aragorn);
+        dungeon.grid().cellAt(posPiege).setTile(new TrapTile());
+
+        // Vérification pré-condition : on est bien sûr qu'il y a un piège
+        assertTrue(dungeon.grid().cellAt(posPiege).getTile() instanceof TrapTile, 
+            "La case cible doit contenir un piège avant le mouvement");
+
+        // Act
+        moveManager.moveHero(aragorn, 1, 0);
+
+        // Assert
+        Tile tileApresPassage = dungeon.grid().cellAt(posPiege).getTile();
+
+        // 1. Le héros est bien sur la case
+        assertEquals(aragorn, dungeon.grid().cellAt(posPiege).getOccupant());
+
+        // 2. La tuile n'est plus un piège
+        assertFalse(tileApresPassage instanceof TrapTile, 
+            "Le piège doit avoir disparu");
+
+        // 3. La tuile est devenue un sol (si ta factory crée bien des FloorTile)
+        // Tu peux utiliser instanceof ou .type() selon ton implémentation
+        assertEquals("FloorTile", tileApresPassage.type(), 
+            "Le piège doit être remplacé par un sol");
     }
 }

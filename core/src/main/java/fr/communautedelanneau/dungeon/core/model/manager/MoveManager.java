@@ -1,9 +1,13 @@
 package fr.communautedelanneau.dungeon.core.model.manager;
 
+import fr.communautedelanneau.dungeon.core.factory.tile.DefaultTileCreator;
+import fr.communautedelanneau.dungeon.core.factory.tile.TileCreator;
 import fr.communautedelanneau.dungeon.core.model.Cell;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
 import fr.communautedelanneau.dungeon.core.model.Position;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
+import fr.communautedelanneau.dungeon.core.model.tile.Tile;
+import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
 import fr.communautedelanneau.dungeon.core.model.visitor.DamageVisitor;
 import fr.communautedelanneau.dungeon.core.model.visitor.TileVisitor;
 
@@ -44,6 +48,14 @@ public class MoveManager {
 
         //  Application des effets de la tile d'arrivée (Visitor)
         targetCell.getTile().accept(onEnterVisitor, targetCell);
+
+        // Si un héros marche sur un trap, on le remplace par le sol car il disparait
+        if (targetCell.getTile() instanceof TrapTile) {
+            TileCreator floorCreator = new DefaultTileCreator();
+            Tile floor = floorCreator.createFloor();
+
+            targetCell.setTile(floor);
+        }
 
         return true;
     }
