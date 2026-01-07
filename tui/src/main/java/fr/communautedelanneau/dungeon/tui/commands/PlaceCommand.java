@@ -16,12 +16,12 @@ public class PlaceCommand implements Command {
 
     public static Command from(String[] parts) {
         if (parts.length != 4) {
-            return () -> System.out.println("Usage: place <floor|wall|trap> <x> <y>");
+            return () -> System.out.println("Usage: place <floor|wall|trap|entry|treasure> <x> <y>");
         }
 
         String tileId = parts[1].toLowerCase();
-        if (!tileId.equals("floor") && !tileId.equals("wall") && !tileId.equals("trap")) {
-            return () -> System.out.println("Unknown tile: " + parts[1] + " (expected: floor, wall, trap)");
+        if (!tileId.equals("floor") && !tileId.equals("wall") && !tileId.equals("trap") && !tileId.equals("treasure") && !tileId.equals("entry")) {
+            return () -> System.out.println("Unknown tile: " + parts[1] + " (expected: floor, wall, trap, entry, treasure)");
         }
 
         try {
@@ -33,7 +33,7 @@ public class PlaceCommand implements Command {
             
             return new PlaceCommand(tileId, new Position(x, y));
         } catch (NumberFormatException e) {
-            return () -> System.out.println("Invalid coordinates. Usage: place <floor|wall|trap> <x> <y>");
+            return () -> System.out.println("Invalid coordinates. Usage: place <floor|wall|trap|entry|treasure> <x> <y>");
         }
     }
 
