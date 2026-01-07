@@ -31,7 +31,7 @@ class CellTest {
         assertEquals(initialPosition, cell.getPosition());
         assertEquals(initialTile, cell.getTile());
         assertNull(cell.getOccupant(), "Au départ, l'occupant doit être null");
-        assertTrue(cell.getMonsters().isEmpty());
+        assertNull(cell.getMonsters());
     }
 
     @Test
@@ -41,6 +41,8 @@ class CellTest {
         assertTrue(cell.getOccupant() instanceof Occupant);
     }
 
+
+    // MODIFIER CAR MONSTER EST UNIQUE !!!!!!!
     @Test
     void testAddMonster() {
         // On simule l'ajout d'un monstre (supposons que Orc étend Monster)
