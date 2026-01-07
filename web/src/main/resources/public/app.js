@@ -10,11 +10,23 @@ let zoomLevel = 1;
 let baseZoom = 1;
 let zoomEndTimer = 0;
 const TILE_BASE = 40;
-const ZOOM_MIN = 0.5;
-const ZOOM_MAX = 2.5;
+const ZOOM_MIN = 0.4;
+const ZOOM_MAX = 3.0;
 
-const ZOOM_STEP = 0.15;
+const ZOOM_STEP = 0.2;
 const ZOOM_END_DELAY = 120;
+let autoWaveTimer = 0;
+let isPainting = false;
+let paintMode = "place";
+let lastPaintedId = "";
+let suppressClick = false;
+let gamePaused = false;
+let endgameShown = false;
+const AUTO_SPEEDS = [1200, 800, 500];
+const AUTO_SPEED_LABELS = ["x0.5", "x1", "x2"];
+let autoSpeedIndex = 1;
+let autoWaveInterval = AUTO_SPEEDS[autoSpeedIndex];
+
 function showToast(message, type = "info") {
   const container = document.getElementById("toast-container");
   if (!container) return;
@@ -31,8 +43,8 @@ function showToast(message, type = "info") {
 function log(msg) {
   const el = document.getElementById("apiMessage");
   if (!el) return;
-  const time = new Date().toLocaleTimeString();
-  el.innerHTML = `[${time}] ${msg}<br>` + el.innerHTML;
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  el.innerHTML = `<div style="margin-bottom:4px"><span style="color:#666">[${time}]</span> ${msg}</div>` + el.innerHTML;
 }
 
 function updateStatus(msg) {
@@ -58,7 +70,9 @@ function getTileClassFromSymbol(sym) {
   switch (sym) {
     case "#": return "WallTile";
     case ".": return "FloorTile";
-    case "X": return "TrapTile";
+    case "X":
+    case "^":
+      return "TrapTile";
     case "E": return "EntryTile";
     case "T": return "TreasureTile";
     default: return "FloorTile";
@@ -95,16 +109,29 @@ function setCharInDungeon(x, y, ch) {
 function applyCellFromSymbol(cell, sym) {
   const container = cell.querySelector(".occupant-container");
   if (container) container.textContent = "";
+if (sym === "H") {
+  cell.dataset.type = "FloorTile";
+  if (container) {
+    const hero = document.createElement("div");
+    hero.className = "occupant-hero"; // plus besoin de "billboard" ici
 
-  if (sym === "H") {
-    cell.dataset.type = "FloorTile";
-    if (container) {
-      const hero = document.createElement("div");
-      hero.className = "billboard occupant-hero";
-      container.appendChild(hero);
-    }
-    return;
+    const bb = document.createElement("div");
+    bb.className = "hero-billboard";
+
+    const p1 = document.createElement("div");
+    p1.className = "hero-plane plane-a";
+
+    const p2 = document.createElement("div");
+    p2.className = "hero-plane plane-b";
+
+    bb.appendChild(p1);
+    bb.appendChild(p2);
+    hero.appendChild(bb);
+
+    container.appendChild(hero);
   }
+  return;
+}
 
   if (sym === "M") {
     cell.dataset.type = "FloorTile";
@@ -135,9 +162,12 @@ async function loadDungeon() {
     state.dungeon.width = data.width;
     state.dungeon.height = data.height;
     state.dungeon.rows = Array.isArray(data.rows) ? data.rows.slice() : [];
+    state.dungeon.entry = data.entry || null;
+    state.dungeon.treasure = data.treasure || null;
     renderGridFromCache();
     state.actionsSinceSync = 0;
-    updateStatus(`Connecté. Taille: ${data.width}x${data.height}`);
+    updateStatus(`Connecté • ${data.width}x${data.height}`);
+    refreshStatus();
   } catch (e) {
     updateStatus("Erreur de connexion");
     showToast("Impossible de charger le donjon", "error");
@@ -197,6 +227,11 @@ async function refreshNow() {
 }
 
 async function sendAction(x, y, isDelete = false) {
+  if (gamePaused) return;
+  if (!isDelete && state.selectedTile === "Monster") {
+    await sendMonster(x, y);
+    return;
+  }
   const url = isDelete ? `/api/tiles?x=${x}&y=${y}` : "/api/tiles";
   const method = isDelete ? "DELETE" : "POST";
   const payload = { x, y, ...(isDelete ? {} : { tile: state.selectedTile }) };
@@ -234,6 +269,30 @@ async function sendAction(x, y, isDelete = false) {
     if (state.syncEvery > 0 && state.actionsSinceSync >= state.syncEvery) {
       await loadDungeon();
     }
+    refreshStatus();
+  } catch (e) {
+    log("Erreur réseau");
+    console.error(e);
+  }
+}
+
+async function sendMonster(x, y) {
+  if (gamePaused) return;
+  const monsterType = document.getElementById("monsterType")?.value || "goblin";
+  try {
+    const res = await fetch("/api/monsters", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ x, y, monsterType })
+    });
+    const result = await res.json();
+    if (!result.success) {
+      log(`POST [${x},${y}] : ERREUR ${result.errorCode}`);
+      showToast(result.message || "Action impossible", "error");
+      return;
+    }
+    log(`POST [${x},${y}] : OK`);
+    await loadDungeon();
   } catch (e) {
     log("Erreur réseau");
     console.error(e);
@@ -271,6 +330,25 @@ function bindEvents() {
   });
 
   document.getElementById("reload")?.addEventListener("click", loadDungeon);
+  document.getElementById("resetGame")?.addEventListener("click", async () => {
+    try {
+      const res = await fetch("/api/reset", { method: "POST" });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Action impossible", "error");
+        return;
+      }
+      setAutoWave(false);
+      endgameShown = false;
+      gamePaused = false;
+      hideEndgameOverlay();
+      showToast(result.message, "success");
+      await loadDungeon();
+    } catch (e) {
+      showToast("Erreur réseau", "error");
+      console.error(e);
+    }
+  });
 
   document.getElementById("zoomIn")?.addEventListener("click", () => {
     zoomLevel = Math.min(ZOOM_MAX, zoomLevel + ZOOM_STEP);
@@ -287,6 +365,38 @@ function bindEvents() {
     snapZoom();
   });
 
+  document.getElementById("waveStart")?.addEventListener("click", async () => {
+    try {
+      const res = await fetch("/api/wave/start", { method: "POST" });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Action impossible", "error");
+        return;
+      }
+      showToast(result.message, "success");
+      await loadDungeon();
+    } catch (e) {
+      showToast("Erreur réseau", "error");
+      console.error(e);
+    }
+  });
+
+  document.getElementById("waveNext")?.addEventListener("click", async () => {
+    await triggerWaveNext(false);
+  });
+
+  document.getElementById("waveAuto")?.addEventListener("click", () => {
+    setAutoWave(autoWaveTimer === 0);
+  });
+
+  document.getElementById("waveSpeed")?.addEventListener("click", () => {
+    setAutoWaveSpeed((autoSpeedIndex + 1) % AUTO_SPEEDS.length);
+  });
+
+  document.getElementById("endgameOverlay")?.addEventListener("click", () => {
+    hideEndgameOverlay();
+  });
+
   const btn3d = document.getElementById("toggle3D");
   if (btn3d) {
     btn3d.addEventListener("click", () => {
@@ -295,7 +405,7 @@ function bindEvents() {
       container.classList.toggle("flat-view");
       const isFlat = container.classList.contains("flat-view");
       btn3d.classList.toggle("active", !isFlat);
-      btn3d.textContent = isFlat ? "⚠ Activer Vue 3D (Beta)" : "⚠ Désactiver Vue 3D";
+      btn3d.innerHTML = isFlat ? '<span class="icon">View</span> 3D' : '<span class="icon">View</span> 2D';
 
       applyZoom();
     });
@@ -303,24 +413,51 @@ function bindEvents() {
 
   const grid = document.getElementById("grid");
   if (grid) {
-    grid.addEventListener("click", (e) => {
+    grid.addEventListener("pointerdown", (e) => {
       const cell = getCellFromEvent(e);
       if (!cell) return;
-      const x = Number(cell.dataset.x);
-      const y = Number(cell.dataset.y);
-      if (Number.isNaN(x) || Number.isNaN(y)) return;
-      if (state.mode === "place") sendAction(x, y, false);
-      else sendAction(x, y, true);
+      isPainting = true;
+      paintMode = state.mode;
+      lastPaintedId = "";
+      suppressClick = true;
+      grid.setPointerCapture?.(e.pointerId);
+      handleCellAction(cell, paintMode);
+    });
+
+    grid.addEventListener("pointermove", (e) => {
+      if (!isPainting) return;
+      const cell = getCellFromEvent(e);
+      if (!cell) return;
+      handleCellAction(cell, paintMode);
+    });
+
+    grid.addEventListener("pointerup", (e) => {
+      if (!isPainting) return;
+      isPainting = false;
+      lastPaintedId = "";
+      grid.releasePointerCapture?.(e.pointerId);
+      setTimeout(() => { suppressClick = false; }, 0);
+    });
+
+    grid.addEventListener("pointerleave", () => {
+      if (!isPainting) return;
+      isPainting = false;
+      lastPaintedId = "";
+      setTimeout(() => { suppressClick = false; }, 0);
+    });
+
+    grid.addEventListener("click", (e) => {
+      if (suppressClick) return;
+      const cell = getCellFromEvent(e);
+      if (!cell) return;
+      handleCellAction(cell, state.mode);
     });
 
     grid.addEventListener("contextmenu", (e) => {
       const cell = getCellFromEvent(e);
       if (!cell) return;
       e.preventDefault();
-      const x = Number(cell.dataset.x);
-      const y = Number(cell.dataset.y);
-      if (Number.isNaN(x) || Number.isNaN(y)) return;
-      sendAction(x, y, true);
+      handleCellAction(cell, "remove");
     });
   }
 }
@@ -335,8 +472,156 @@ function getCellFromEvent(e) {
   return null;
 }
 
+function handleCellAction(cell, mode) {
+  if (gamePaused) return;
+  const id = cell.id || `${cell.dataset.x}-${cell.dataset.y}`;
+  if (id === lastPaintedId) return;
+  lastPaintedId = id;
+  const x = Number(cell.dataset.x);
+  const y = Number(cell.dataset.y);
+  if (Number.isNaN(x) || Number.isNaN(y)) return;
+  if (mode === "place") sendAction(x, y, false);
+  else sendAction(x, y, true);
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   loadDungeon();
   snapZoom();
+  setAutoWaveSpeed(autoSpeedIndex);
 });
+
+async function refreshStatus() {
+  updateStatusPanel();
+}
+
+async function updateStatusPanel() {
+  const budgetEl = document.getElementById("budgetValue");
+  const waveEl = document.getElementById("waveStatus");
+  const heroEl = document.getElementById("heroList");
+  const monsterEl = document.getElementById("monsterList");
+  if (!budgetEl || !waveEl || !heroEl || !monsterEl) return;
+  try {
+    const res = await fetch("/api/status");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    budgetEl.textContent = String(data.budget);
+    const empty = data.empty ? "Terminée" : "En cours";
+    waveEl.textContent = `Niv ${data.level} (${data.waiting}) • ${empty}`;
+    heroEl.textContent = formatActors(data.heroes);
+    monsterEl.textContent = formatActors(data.monsters);
+    checkTreasureCaptured(data.heroes);
+    renderHeroes(data.heroes);
+  } catch (e) {
+    budgetEl.textContent = "—";
+    waveEl.textContent = "—";
+    heroEl.textContent = "—";
+    monsterEl.textContent = "—";
+  }
+}
+
+function formatActors(list) {
+  if (!Array.isArray(list) || list.length === 0) return "—";
+  return list
+    .map(actor => `${actor.type} [${actor.hp}hp] @ ${actor.x},${actor.y}`)
+    .join("\n");
+}
+
+function renderHeroes(heroes) {
+  const heroMap = new Map();
+  if (Array.isArray(heroes)) {
+    for (const hero of heroes) {
+      heroMap.set(`${hero.x},${hero.y}`, hero.type);
+    }
+  }
+
+  document.querySelectorAll(".occupant-hero").forEach(el => {
+    const cell = el.closest(".cell");
+    if (!cell) return;
+    const key = `${cell.dataset.x},${cell.dataset.y}`;
+    const type = heroMap.get(key);
+    if (type) el.dataset.hero = type;
+    else el.dataset.hero = "";
+  });
+}
+
+function setAutoWave(enabled) {
+  const btn = document.getElementById("waveAuto");
+  if (!btn) return;
+  if (enabled) {
+    if (gamePaused) return;
+    autoWaveTimer = window.setInterval(() => {
+      triggerWaveNext(true);
+    }, autoWaveInterval);
+    btn.classList.add("active");
+    btn.textContent = "Auto: ON";
+    return;
+  }
+  if (autoWaveTimer) {
+    clearInterval(autoWaveTimer);
+    autoWaveTimer = 0;
+  }
+  btn.classList.remove("active");
+  btn.textContent = "Auto: OFF";
+}
+
+function setAutoWaveSpeed(index) {
+  autoSpeedIndex = index;
+  autoWaveInterval = AUTO_SPEEDS[autoSpeedIndex];
+  const btn = document.getElementById("waveSpeed");
+  if (btn) btn.textContent = `Vitesse ${AUTO_SPEED_LABELS[autoSpeedIndex]}`;
+  if (autoWaveTimer) {
+    setAutoWave(false);
+    setAutoWave(true);
+  }
+}
+
+async function triggerWaveNext(silent) {
+  if (gamePaused) return;
+  try {
+    const res = await fetch("/api/wave/next", { method: "POST" });
+    const result = await res.json();
+    if (!result.success) {
+      if (!silent) showToast(result.message || "Action impossible", "error");
+      return;
+    }
+    if (result.message && result.message.includes("VICTOIRE")) {
+      showEndgameOverlay("TRÉSOR PILLÉ", "Les héros ont atteint la relique");
+    }
+    if (!silent) showToast(result.message, "info");
+    await loadDungeon();
+  } catch (e) {
+    if (!silent) showToast("Erreur réseau", "error");
+    console.error(e);
+  }
+}
+
+function showEndgameOverlay(title, subtitle) {
+  const overlay = document.getElementById("endgameOverlay");
+  if (!overlay || endgameShown) return;
+  const text = overlay.querySelector(".endgame-text");
+  const sub = overlay.querySelector(".endgame-sub");
+  if (text) text.textContent = title;
+  if (sub) sub.textContent = subtitle;
+  overlay.classList.add("show");
+  endgameShown = true;
+  gamePaused = true;
+  setAutoWave(false);
+}
+
+function hideEndgameOverlay() {
+  const overlay = document.getElementById("endgameOverlay");
+  if (!overlay) return;
+  overlay.classList.remove("show");
+  gamePaused = false;
+}
+
+function checkTreasureCaptured(heroes) {
+  if (!state.dungeon.treasure || endgameShown) return;
+  const tx = state.dungeon.treasure.x;
+  const ty = state.dungeon.treasure.y;
+  if (typeof tx !== "number" || typeof ty !== "number") return;
+  if (Array.isArray(heroes) && heroes.some(h => h.x === tx && h.y === ty)) {
+    showEndgameOverlay("TRÉSOR PILLÉ", "Les héros ont atteint la relique");
+  }
+}

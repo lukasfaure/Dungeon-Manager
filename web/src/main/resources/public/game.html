@@ -2,95 +2,153 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Dungeon Manager — Architect Edition</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="/style.css" />
   <script src="/app.js" defer></script>
 </head>
 
 <body>
+  <div class="bg-ambiance"></div>
+
+  <div id="ds-overlay" class="ds-overlay">
+    <div class="ds-content">
+      <div class="ds-text">TRÉSOR PILLÉ</div>
+      <div class="ds-subtext">Le donjon est tombé</div>
+    </div>
+  </div>
+
+  <div id="endgameOverlay" class="endgame-overlay" aria-live="polite">
+    <div class="endgame-text">TRÉSOR PILLÉ</div>
+    <div class="endgame-sub">Les héros ont atteint la relique</div>
+  </div>
+
   <div class="layout">
     
-    <aside class="sidebar">
-      <header class="brand">
+    <header class="hud-top">
+      <div class="brand-container">
         <h1>Dungeon Manager</h1>
         <div id="status" class="connection-status">Connexion au noyau...</div>
-      </header>
-
-      <section class="control-panel">
-        <h2><span class="rune">⚒</span> Outils d'Édition</h2>
-        
-        <div class="tool-group">
-          <label>Mode d'interaction</label>
-          <div class="mode-switch">
-            <button id="modePlace" class="btn-mode active" data-mode="place">Bâtir</button>
-            <button id="modeRemove" class="btn-mode" data-mode="remove">Détruire</button>
-          </div>
-          <small class="hint">Astuce : Clic Droit pour détruire</small>
+      </div>
+      
+      <div class="stats-bar">
+        <div class="stat-item">
+          <span class="stat-label">Budget</span>
+          <span id="budgetValue" class="stat-value val-gold">—</span>
         </div>
-
-        <div class="tool-group">
-          <label>Matériaux & Pièges</label>
-          <div class="tile-palette">
-            <button class="btn-tile active" data-tile="FloorTile" title="Sol simple">
-              <span class="tile-icon tile-floor"></span> Sol
-            </button>
-            <button class="btn-tile" data-tile="WallTile" title="Mur de pierre">
-              <span class="tile-icon tile-wall"></span> Mur
-            </button>
-            <button class="btn-tile" data-tile="TrapTile" title="Piège mortel">
-              <span class="tile-icon tile-trap"></span> Piège
-            </button>
-            <button class="btn-tile" data-tile="EntryTile" title="Entrée du donjon">
-              <span class="tile-icon tile-entry"></span> Entrée
-            </button>
-            <button class="btn-tile" data-tile="TreasureTile" title="Trésor">
-              <span class="tile-icon tile-treasure"></span> Trésor
-            </button>
-          </div>
+        <div class="stat-separator"></div>
+        <div class="stat-item">
+          <span class="stat-label">Vague</span>
+          <span id="waveStatus" class="stat-value val-blue">—</span>
         </div>
+      </div>
 
-        <div class="actions">
-          <button id="reload" class="btn-action">
-            ↻ Synchroniser la grille
-          </button>
+      <div class="hud-actions-top">
+         <a href="/" class="btn-icon danger" title="Quitter">✕</a>
+      </div>
+    </header>
 
-          <button id="zoomIn" class="btn-action" style="margin-top:10px;">
-            ＋ Zoomer
-          </button>
-          <button id="zoomOut" class="btn-action" style="margin-top:10px;">
-            － Dézoomer
-          </button>
-          <button id="zoomReset" class="btn-action" style="margin-top:10px; border-color: var(--accent-blue); color: var(--accent-blue);">
-            ⟳ Zoom 100%
-          </button>
-          
-          <button id="toggle3D" class="btn-action" style="margin-top:10px; border-color: var(--accent-blue); color: var(--accent-blue);">
-            ⚠ Activer la Vue 3D (Beta)
-          </button>
-          
-          <a href="/" class="btn-action" style="text-align: center; text-decoration: none; margin-top: 10px; display: block; background: #2c0000; border-color: #500;">
-            ← Quitter le Donjon
-          </a>
+    <main class="viewport">
+      <div class="dungeon-wrapper">
+        <div class="dungeon-container flat-view">
+          <div id="grid" class="dungeon-grid" role="grid" oncontextmenu="return false;"></div>
         </div>
-      </section>
+      </div>
+    </main>
 
-      <div class="info-panel">
+    <aside class="hud-right">
+      <div class="panel-glass">
         <h3>Journal de bord</h3>
         <div id="apiMessage" class="log-output">Prêt à bâtir.</div>
       </div>
+
+      <div class="panel-glass status-panel">
+        <h3>Recensement</h3>
+        <div class="status-tabs">
+          <div class="status-col">
+            <span class="col-head">Héros</span>
+            <div id="heroList" class="status-list">—</div>
+          </div>
+          <div class="status-col">
+            <span class="col-head">Monstres</span>
+            <div id="monsterList" class="status-list">—</div>
+          </div>
+        </div>
+      </div>
     </aside>
 
-    <main class="viewport">
-      <div class="dungeon-container flat-view">
-        <div id="grid" class="dungeon-grid" role="grid" oncontextmenu="return false;"></div>
+    <footer class="hud-bottom">
+      
+      <div class="control-group view-controls">
+        <button id="toggle3D" class="btn-tool" title="Basculer 2D/3D">
+          <span class="icon">View</span> 3D
+        </button>
+        <div class="zoom-stack">
+          <button id="zoomIn" class="btn-mini">＋</button>
+          <button id="zoomReset" class="btn-mini">100%</button>
+          <button id="zoomOut" class="btn-mini">－</button>
+        </div>
+        <button id="reload" class="btn-mini sync-btn" title="Resynchroniser">↻</button>
+        <button id="resetGame" class="btn-mini danger" title="Reset total">⟲</button>
       </div>
-    </main>
+
+      <div class="control-group build-controls">
+        <div class="mode-switch">
+          <button id="modePlace" class="btn-mode active" data-mode="place">Bâtir</button>
+          <button id="modeRemove" class="btn-mode delete" data-mode="remove">Détruire</button>
+        </div>
+
+        <div class="tile-palette">
+          <button class="btn-tile active" data-tile="FloorTile" title="Sol">
+            <div class="tile-preview floor"></div>
+          </button>
+          <button class="btn-tile" data-tile="WallTile" title="Mur">
+            <div class="tile-preview wall"></div>
+          </button>
+          <button class="btn-tile" data-tile="TrapTile" title="Piège">
+            <div class="tile-preview trap"></div>
+          </button>
+          <button class="btn-tile" data-tile="EntryTile" title="Entrée / Portail">
+            <div class="tile-preview entry"></div>
+          </button>
+          <button class="btn-tile" data-tile="TreasureTile" title="Trésor">
+            <div class="tile-preview treasure"></div>
+          </button>
+          
+          <div class="monster-wrapper">
+            <button class="btn-tile" data-tile="Monster" title="Monstre">
+              <div class="tile-preview monster"></div>
+            </button>
+            <select id="monsterType" class="monster-select-mini" title="Type de monstre">
+              <option value="goblin">Gob</option>
+              <option value="urukhai">Uruk</option>
+              <option value="nazgul">Naz</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-group game-actions">
+        <button id="waveStart" class="btn-action primary">
+          ▶ Lancer
+        </button>
+        <button id="waveNext" class="btn-action secondary">
+          ➜ Suivant
+        </button>
+        <button id="waveAuto" class="btn-action toggle">
+          Auto: OFF
+        </button>
+        <button id="waveSpeed" class="btn-action secondary">
+          Vitesse x1
+        </button>
+      </div>
+
+    </footer>
   </div>
 
   <div id="toast-container" class="toast-container"></div>

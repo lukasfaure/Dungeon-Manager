@@ -37,4 +37,9 @@ public final class GameFacade {
     public WaveEditorService waveEditor() {
         return waveEditor;
     }
+
+    public void reset() {
+        editor.resetDungeon();
+        waveEditor.reset();
+    }
 }

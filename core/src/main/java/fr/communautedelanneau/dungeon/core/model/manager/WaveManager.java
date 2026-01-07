@@ -1,18 +1,20 @@
 package fr.communautedelanneau.dungeon.core.model.manager;
 
-import fr.communautedelanneau.dungeon.core.ai.*;
-import fr.communautedelanneau.dungeon.core.model.Dungeon;
-import fr.communautedelanneau.dungeon.core.model.Grid;
-import fr.communautedelanneau.dungeon.core.model.Position;
-import fr.communautedelanneau.dungeon.core.model.hero.*;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 
+import fr.communautedelanneau.dungeon.core.ai.HeroAiService;
+import fr.communautedelanneau.dungeon.core.model.Dungeon;
+import fr.communautedelanneau.dungeon.core.model.Grid;
+import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.core.model.hero.Hero;
+
 public class WaveManager {
     private final List<Hero> activeHeroes = new ArrayList<>();
     private final Queue<Hero> waitingQueue = new LinkedList<>(); //les heros ne peuvent pas être sur la même case (donc file d'attente)
+    private String lastEvent;
     
     private final HeroAiService aiService;
     private final CombatManager combatManager;
@@ -30,6 +32,18 @@ public class WaveManager {
 
     public int getWaitingQueueSize() {
         return waitingQueue.size();
+    }
+
+    public String consumeLastEvent() {
+        String msg = lastEvent;
+        lastEvent = null;
+        return msg;
+    }
+
+    public void reset() {
+        activeHeroes.clear();
+        waitingQueue.clear();
+        lastEvent = null;
     }
 
     private void trySpawnNextHero() {
@@ -93,7 +107,8 @@ public class WaveManager {
             //condition de victoire
             Position pos = findHeroPosition(hero);
             if (pos != null && pos.equals(dungeon.treasure())) {
-                System.out.println("VICTOIRE ! Le trésor a été atteint");
+                lastEvent = "VICTOIRE ! Le trésor a été atteint";
+                System.out.println(lastEvent);
                 return; 
             }
         }

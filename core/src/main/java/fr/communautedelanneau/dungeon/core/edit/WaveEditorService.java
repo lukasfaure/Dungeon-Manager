@@ -77,6 +77,16 @@ public class WaveEditorService {
         waveManager.nextTurn();
     }
 
+    public String consumeLastEvent() {
+        return waveManager.consumeLastEvent();
+    }
+
+    public void reset() {
+        currentWave.clear();
+        waveManager.reset();
+        currentLevel = 1;
+    }
+
     public WaveManager getWaveManager() { return waveManager; }
     public CombatManager getCombatManager() { return combatManager; }
     public int getCurrentLevel() { return currentLevel - 1; }
