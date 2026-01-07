@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dungeon Manager — Architect Edition</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/style.css" />
+  <script src="/app.js" defer></script>
+</head>
+
+<body>
+  <div class="layout">
+    
+    <aside class="sidebar">
+      <header class="brand">
+        <h1>Dungeon Manager</h1>
+        <div id="status" class="connection-status">Connexion au noyau...</div>
+      </header>
+
+      <section class="control-panel">
+        <h2><span class="rune">⚒</span> Outils d'Édition</h2>
+        
+        <div class="tool-group">
+          <label>Mode d'interaction</label>
+          <div class="mode-switch">
+            <button id="modePlace" class="btn-mode active" data-mode="place">Bâtir</button>
+            <button id="modeRemove" class="btn-mode" data-mode="remove">Détruire</button>
+          </div>
+          <small class="hint">Astuce : Clic Droit pour détruire</small>
+        </div>
+
+        <div class="tool-group">
+          <label>Matériaux & Pièges</label>
+          <div class="tile-palette">
+            <button class="btn-tile active" data-tile="FloorTile" title="Sol simple">
+              <span class="tile-icon tile-floor"></span> Sol
+            </button>
+            <button class="btn-tile" data-tile="WallTile" title="Mur de pierre">
+              <span class="tile-icon tile-wall"></span> Mur
+            </button>
+            <button class="btn-tile" data-tile="TrapTile" title="Piège mortel">
+              <span class="tile-icon tile-trap"></span> Piège
+            </button>
+            <button class="btn-tile" data-tile="EntryTile" title="Entrée du donjon">
+              <span class="tile-icon tile-entry"></span> Entrée
+            </button>
+            <button class="btn-tile" data-tile="TreasureTile" title="Trésor">
+              <span class="tile-icon tile-treasure"></span> Trésor
+            </button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="reload" class="btn-action">
+            ↻ Synchroniser la grille
+          </button>
+          
+          <button id="toggle3D" class="btn-action" style="margin-top:10px; border-color: var(--accent-blue); color: var(--accent-blue);">
+            ⚠ Activer la Vue 3D (Beta)
+          </button>
+          
+          <a href="/" class="btn-action" style="text-align: center; text-decoration: none; margin-top: 10px; display: block; background: #2c0000; border-color: #500;">
+            ← Quitter le Donjon
+          </a>
+        </div>
+      </section>
+
+      <div class="info-panel">
+        <h3>Journal de bord</h3>
+        <div id="apiMessage" class="log-output">Prêt à bâtir.</div>
+      </div>
+    </aside>
+
+    <main class="viewport">
+      <div class="dungeon-container">
+        <div id="grid" class="dungeon-grid" role="grid" oncontextmenu="return false;"></div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+</body>
+</html>

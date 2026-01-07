@@ -1,162 +1,355 @@
 :root {
-  --bg: #0f1115;
-  --panel: #171a21;
-  --text: #e7e7e7;
-  --muted: #a9b0be;
-  --border: #2a2f3a;
-  --accent: #4f8cff;
-  --danger: #ff4f4f;
-  --cell: #10131a;
+  --bg-dark: #0b0c10;
+  --bg-panel: #14161b;
+  --bg-grid: #000000;
+  
+  --text-main: #c5c6c7;
+  --text-header: #e3e4e6;
+  --accent-gold: #d4af37;
+  --accent-blue: #45a29e;
+  --accent-red: #8b0000;
+  --accent-green: #1f2833;
+  
+  --border-color: #2c3038;
+  --font-header: 'Cinzel', serif;
+  --font-body: 'Lato', sans-serif;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  padding: 16px;
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-  background: var(--bg);
-  color: var(--text);
+  height: 100vh;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  overflow: hidden; /* App-like feel */
 }
 
-.header {
+/* --- Layout --- */
+.layout {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 12px;
+  height: 100%;
 }
 
-.status {
-  color: var(--muted);
-  font-size: 14px;
+.sidebar {
+  width: 320px;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  gap: 24px;
+  box-shadow: 4px 0 15px rgba(0,0,0,0.5);
+  z-index: 20; /* Priorité sur la grille */
 }
 
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px;
-  margin-bottom: 12px;
-}
-
-.panel h2 {
-  margin: 0 0 10px 0;
-  font-size: 16px;
-}
-
-.toolbar {
+.viewport {
+  flex: 1;
+  background: #08090a;
+  /* Texture sombre + vignettage */
+  background-image: 
+    radial-gradient(transparent 50%, rgba(0,0,0,0.8) 100%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 10px);
+  position: relative;
+  overflow: auto; /* AFFICHE LES SCROLLBARS SI BESOIN */
   display: grid;
-  grid-template-columns: 1fr 2fr 1fr;
-  gap: 12px;
+  place-items: center; /* Centre la grille si l'écran est géant */
+  padding: 40px;
+  perspective: 1000px; /* Important pour la 3D */
 }
 
-.tool {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px;
-  background: rgba(0,0,0,0.2);
+/* --- Typography & Headers --- */
+h1, h2, h3 {
+  font-family: var(--font-header);
+  color: var(--accent-gold);
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
-.tool-title {
+h1 { font-size: 22px; margin-bottom: 5px; text-shadow: 0 2px 4px black; }
+h2 { font-size: 16px; margin-bottom: 12px; color: var(--text-header); border-bottom: 1px solid var(--border-color); padding-bottom: 5px; }
+h3 { font-size: 12px; color: #66fcf1; margin-bottom: 8px; }
+
+.connection-status {
   font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 8px;
+  color: #666;
+  font-style: italic;
 }
 
-.selected {
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--cell);
-  display: inline-block;
+/* --- Controls --- */
+.tool-group { margin-bottom: 20px; }
+.tool-group label { display: block; font-size: 11px; text-transform: uppercase; color: #666; margin-bottom: 8px; letter-spacing: 1px; }
+.hint { font-size: 10px; color: #555; display: block; margin-top: 4px; font-style: italic; }
+
+.btn-mode, .btn-action {
+  width: 100%;
+  padding: 10px;
+  background: #1f2833;
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  cursor: pointer;
+  font-family: var(--font-header);
+  transition: all 0.2s;
+  text-transform: uppercase;
+  font-size: 12px;
 }
 
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
+.btn-mode:first-child { border-radius: 4px 4px 0 0; }
+.btn-mode:last-child { border-radius: 0 0 4px 4px; border-top: none; }
+
+.btn-mode:hover, .btn-action:hover { background: #2a3542; color: white; }
+.btn-mode.active { background: var(--accent-gold); color: black; font-weight: bold; border-color: var(--accent-gold); }
+
+.tile-palette {
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 8px;
 }
 
-.btn {
-  border: 1px solid var(--border);
+.btn-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   background: transparent;
-  color: var(--text);
-  padding: 8px 10px;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.btn:hover {
-  border-color: var(--accent);
-}
-
-.btn.active {
-  border-color: var(--accent);
-  background: rgba(79, 140, 255, 0.15);
-}
-
-.btn-primary {
-  border-color: var(--accent);
-  background: rgba(79, 140, 255, 0.15);
-}
-
-.btn-danger {
-  border-color: var(--danger);
-  background: rgba(255, 79, 79, 0.12);
-}
-
-.api-message {
-  margin-top: 10px;
-  min-height: 20px;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.main {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px;
-}
-
-.grid-title {
-  font-size: 14px;
-  color: var(--muted);
-  margin-bottom: 10px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(32, 18px);
-  gap: 2px;
-  width: fit-content;
-}
-
-.cell {
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--border);
-  background: var(--cell);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 8px;
   border-radius: 4px;
-  display: grid;
-  place-items: center;
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 12px;
   cursor: pointer;
-  user-select: none;
+  transition: all 0.2s;
+  font-size: 14px;
 }
 
-.cell:hover {
-  border-color: var(--accent);
+.btn-tile:hover { border-color: var(--text-main); background: rgba(255,255,255,0.05); }
+.btn-tile.active { border-color: var(--accent-gold); background: rgba(212, 175, 55, 0.1); color: var(--accent-gold); }
+
+/* --- Tile Icons (CSS Pure) --- */
+.tile-icon { width: 16px; height: 16px; display: inline-block; border: 1px solid rgba(255,255,255,0.2); }
+.tile-floor { background: #222; }
+.tile-wall { background: #555; background-image: linear-gradient(45deg, #444 25%, transparent 25%, transparent 75%, #444 75%, #444), linear-gradient(45deg, #444 25%, transparent 25%, transparent 75%, #444 75%, #444); background-size: 4px 4px; background-position: 0 0, 2px 2px; }
+.tile-trap { background: #300; border: 1px solid red; }
+.tile-entry { background: #003300; border: 1px solid #0f0; }
+.tile-treasure { background: #332200; border: 1px solid gold; }
+
+.log-output {
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  color: #888;
+  height: 80px;
+  overflow-y: auto;
+  background: rgba(0,0,0,0.3);
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
 }
 
-.cell[data-symbol="E"] { color: #7bd389; }
-.cell[data-symbol="T"] { color: #ffd166; }
-.cell[data-symbol="#"] { color: #c0c6d4; }
-.cell[data-symbol="X"] { color: #ff7a7a; }
-.cell[data-symbol="."] { color: #7d8596; }
-.cell[data-symbol="M"] { color: #ff4f4f; }
-.cell[data-symbol="H"] { color: #4f8cff; }
+/* --- THE GRID --- */
+
+.dungeon-container {
+  /* On retire les limites de hauteur pour laisser la grille respirer */
+  width: fit-content;
+  height: fit-content;
+  padding: 15px;
+  background: #111;
+  border: 4px solid #333;
+  box-shadow: 0 0 50px rgba(0,0,0,0.8);
+  border-radius: 4px;
+  transition: transform 1s ease; /* Transition fluide vers la 3D */
+}
+.dungeon-grid {
+  display: grid;
+  grid-template-columns: repeat(32, 42px);
+  grid-template-rows: repeat(32, 42px);
+  /* On enlève le gap pour coller les murs les uns aux autres */
+  gap: 0; 
+  background: #000;
+  border: 3px solid #2c3038; /* Bordure de fer autour de la grille */
+}
+
+/* --- CELLULES DE BASE (TEXTURES HD) --- */
+.cell {
+  position: relative;
+  cursor: crosshair;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: 1px solid rgba(0,0,0,0.3);
+  outline-offset: -1px;
+}
+
+/* Effet de survol */
+.cell:hover::after {
+    content: ''; position: absolute; inset: 0;
+    background: rgba(212, 175, 55, 0.2);
+    outline: 2px solid var(--accent-gold);
+    z-index: 10; pointer-events: none;
+}
+
+/* --- TEXTURES DES TILES (HD UPDATE) --- */
+
+/* SOL : Dalles avec grain */
+.cell[data-type="FloorTile"] {
+    background-color: #1a1a1a;
+    background-image: 
+        radial-gradient(circle at 50% 50%, transparent 50%, rgba(0,0,0,0.6) 100%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0px, transparent 1px, transparent 10px);
+    border: 1px solid rgba(255,255,255,0.05);
+}
+
+/* MUR : Relief et volume */
+.cell[data-type="WallTile"] { 
+    background-color: #3b4049;
+    background-image: linear-gradient(to bottom, rgba(255,255,255,0.1), rgba(0,0,0,0.3));
+    box-shadow: 
+        0 5px 10px rgba(0,0,0,0.8),  /* Ombre portée */
+        inset 0 0 0 1px rgba(255,255,255,0.1), /* Arête vive */
+        inset 0 -4px 0 rgba(0,0,0,0.5); /* Bas du mur sombre */
+    z-index: 2;
+    transform: scale(1.05); /* Déborde légèrement */
+}
+
+/* PIÈGE : Trou profond */
+.cell[data-type="TrapTile"] { 
+    background: #000;
+    box-shadow: inset 0 0 10px #000;
+    overflow: hidden;
+}
+.cell[data-type="TrapTile"]::before {
+    content: "⚙"; color: #521; font-size: 24px; opacity: 0.5;
+    animation: pulseTrap 2s infinite;
+}
+
+/* ENTRÉE : Rune lumineuse */
+.cell[data-type="EntryTile"] { 
+    background: #051a05;
+    box-shadow: inset 0 0 20px rgba(47, 255, 47, 0.3);
+    overflow: hidden;
+}
+.cell[data-type="EntryTile"]::before { 
+    content: ""; position: absolute; width: 200%; height: 200%;
+    top: -50%; left: -50%; 
+    background: conic-gradient(from 0deg, transparent, rgba(47, 255, 47, 0.4), transparent);
+    animation: rotate 4s linear infinite;
+}
+.cell[data-type="EntryTile"]::after { 
+    content: "E"; color: #fff; text-shadow: 0 0 5px #2f2;
+    font-size: 22px; font-weight: bold; position: relative; z-index: 2;
+}
+
+/* TRÉSOR : Coffre et or */
+.cell[data-type="TreasureTile"] { 
+    background: radial-gradient(circle, #3a2a0b 20%, #1a1005 80%);
+    box-shadow: inset 0 0 15px rgba(255, 215, 0, 0.4);
+}
+.cell[data-type="TreasureTile"]::after { 
+    content: "👑"; font-size: 26px;
+    filter: drop-shadow(0 0 5px gold);
+    animation: bounce 2s infinite;
+}
+
+/* --- OCCUPANTS (JETONS) --- */
+.occupant-hero, .occupant-monster {
+    position: absolute; width: 34px; height: 34px; border-radius: 50%; z-index: 5;
+    box-shadow: 0 3px 5px rgba(0,0,0,0.5), inset 0 2px 3px rgba(255,255,255,0.4), inset 0 -2px 3px rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}
+
+.occupant-hero {
+    background: linear-gradient(135deg, #45a29e, #1f2833);
+    border: 2px solid var(--accent-gold); color: var(--accent-gold);
+    animation: heroPulse 3s ease-in-out infinite alternate;
+}
+.occupant-hero::after { content: "⚔️"; font-size: 16px; }
+
+.occupant-monster {
+    background: linear-gradient(135deg, #8b0000, #2c0000);
+    border: 2px solid #555; color: #ff6666;
+}
+.occupant-monster::after { content: "💀"; font-size: 16px; }
+
+/* --- Toast Notifications --- */
+.toast-container { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; z-index: 1000; }
+.toast {
+    background: #1f2833; border-left: 4px solid var(--accent-blue); color: white;
+    padding: 12px 20px; border-radius: 2px; font-size: 13px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5); opacity: 0; transform: translateY(20px);
+    animation: slideIn 0.3s forwards; pointer-events: auto; min-width: 250px;
+}
+.toast.error { border-left-color: var(--accent-red); }
+.toast.success { border-left-color: var(--accent-gold); }
+
+/* --- Animations & Utilities --- */
+@keyframes slideIn { to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeOut { to { opacity: 0; transform: translateX(50px); } }
+@keyframes rotate { 100% { transform: rotate(360deg); } }
+@keyframes pulseTrap { 0% { transform: scale(1); } 50% { transform: scale(0.8); } 100% { transform: scale(1); } }
+@keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes heroPulse {
+    from { box-shadow: 0 3px 5px rgba(0,0,0,0.5), inset 0 2px 3px rgba(255,255,255,0.4), 0 0 5px var(--accent-blue); }
+    to   { box-shadow: 0 3px 5px rgba(0,0,0,0.5), inset 0 2px 3px rgba(255,255,255,0.4), 0 0 15px var(--accent-blue); }
+}
+
+/* --- Custom Scrollbars --- */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: #0b0c10; }
+::-webkit-scrollbar-thumb { background: #2c3038; border: 2px solid #0b0c10; border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: #45a29e; }
+
+/* =========================================
+   HOME PAGE STYLES (LANDING)
+   ========================================= */
+.home-body {
+  background: url('/background2.jpg') no-repeat center center fixed;
+  background-size: cover;
+  height: 100vh; width: 100vw; overflow: hidden;
+  display: flex; flex-direction: column; color: white;
+}
+.overlay { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.8)); z-index: 0; pointer-events: none; }
+.navbar { position: relative; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 30px 50px; animation: fadeDown 1s ease-out; }
+.logo { font-family: 'Cinzel', serif; font-weight: 900; font-size: 24px; letter-spacing: 2px; color: var(--accent-gold); }
+.dot { color: var(--accent-blue); }
+.nav-link { color: var(--text-main); text-decoration: none; margin-left: 30px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; transition: color 0.3s; font-family: 'Lato', sans-serif; }
+.nav-link:hover { color: var(--accent-gold); text-shadow: 0 0 8px rgba(212, 175, 55, 0.5); }
+.hero-section { position: relative; z-index: 10; flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; }
+.glitch-title { font-family: 'Cinzel', serif; font-size: 80px; font-weight: 700; color: #e0e0e0; letter-spacing: 10px; margin: 0; text-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; animation: fadeUp 1.2s ease-out; }
+.subtitle { font-size: 18px; color: #a9b0be; letter-spacing: 4px; margin-top: 20px; margin-bottom: 60px; font-weight: 300; text-transform: uppercase; animation: fadeUp 1.5s ease-out; }
+.btn-start { display: inline-block; padding: 18px 50px; font-family: 'Cinzel', serif; font-size: 18px; font-weight: bold; text-decoration: none; text-transform: uppercase; letter-spacing: 2px; color: #0b0c10; background: var(--accent-gold); border: 1px solid var(--accent-gold); border-radius: 2px; box-shadow: 0 0 20px rgba(212, 175, 55, 0.2); transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); position: relative; overflow: hidden; animation: fadeUp 1.8s ease-out; }
+.btn-start:hover { background: transparent; color: var(--accent-gold); box-shadow: 0 0 40px rgba(212, 175, 55, 0.4), inset 0 0 20px rgba(212, 175, 55, 0.1); transform: scale(1.05); }
+.btn-start .rune { margin-right: 10px; }
+.footer { position: relative; z-index: 10; text-align: center; padding: 20px; color: #555; font-size: 12px; }
+.status-indicator { color: var(--accent-blue); }
+@keyframes fadeDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 768px) { .glitch-title { font-size: 40px; letter-spacing: 5px; } .navbar { padding: 20px; flex-direction: column; gap: 15px; } .nav-link { margin: 0 10px; } }
+
+/* ========================
+   MODE ISOMÉTRIQUE (BETA)
+   ======================== */
+.iso-view {
+    /* Rotation standard isométrique */
+    transform: rotateX(60deg) rotateZ(-45deg) translate(100px);
+    transform-style: preserve-3d;
+    box-shadow: -50px 50px 100px rgba(0,0,0,0.5);
+    margin: 150px; /* Marge pour éviter de couper */
+    border: 10px solid #444;
+}
+
+/* Correction des éléments debout (Billboarding) */
+.iso-view .cell[data-type="WallTile"],
+.iso-view .occupant-hero, 
+.iso-view .occupant-monster {
+    /* Contre-rotation */
+    transform: rotateZ(45deg) rotateX(-60deg) translate(0, -10px); 
+    box-shadow: 10px 10px 20px rgba(0,0,0,0.5);
+    z-index: 100;
+}
+
+/* Les murs en ISO ont besoin de côtés */
+.iso-view .cell[data-type="WallTile"] {
+    background: #5a5e67;
+    border-right: 4px solid #2a2e37;
+    border-bottom: 4px solid #2a2e37;
+}

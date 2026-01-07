@@ -1,129 +1,241 @@
-let selectedTile = "FloorTile";
-let mode = "place"; // place | remove
+/**
+ * DUNGEON MANAGER - CLIENT CONTROLLER
+ * Architect Edition
+ */
 
-function setMessage(msg) {
+// State
+let state = {
+  selectedTile: "FloorTile",
+  mode: "place", // 'place' | 'remove'
+  isDragging: false
+};
+
+// --- UI HELPERS ---
+
+function showToast(message, type = "info") {
+  const container = document.getElementById("toast-container");
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+
+  container.appendChild(toast);
+
+  // Auto remove
+  setTimeout(() => {
+    toast.style.animation = "fadeOut 0.3s forwards";
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+function log(msg) {
   const el = document.getElementById("apiMessage");
-  el.textContent = msg || "";
+  const time = new Date().toLocaleTimeString();
+  el.innerHTML = `[${time}] ${msg}<br>` + el.innerHTML;
+}
+
+function updateStatus(msg) {
+  document.getElementById("status").textContent = msg;
+}
+
+// --- CORE LOGIC ---
+
+function setMode(newMode) {
+  state.mode = newMode;
+  document.querySelectorAll(".btn-mode").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.mode === newMode);
+  });
 }
 
 function setSelectedTile(tileName) {
-  selectedTile = tileName;
-  document.getElementById("selectedTile").textContent = tileName;
-
-  // bouton active
-  document.querySelectorAll("button[data-tile]").forEach(b => {
-    b.classList.toggle("active", b.dataset.tile === tileName);
+  state.selectedTile = tileName;
+  document.querySelectorAll(".btn-tile").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tile === tileName);
   });
 }
 
-function setMode(newMode) {
-  mode = newMode;
-  const placeBtn = document.getElementById("modePlace");
-  const removeBtn = document.getElementById("modeRemove");
-
-  placeBtn.classList.toggle("active", mode === "place");
-  removeBtn.classList.toggle("active", mode === "remove");
-
-  // style danger sur remove
-  removeBtn.classList.toggle("btn-danger", mode === "remove");
-}
+// --- API INTERACTIONS ---
 
 async function loadDungeon() {
-  const status = document.getElementById("status");
-  const grid = document.getElementById("grid");
-
-  setMessage("");
-
+  updateStatus("Synchronisation...");
   try {
     const res = await fetch("/api/dungeon");
-    if (!res.ok) throw new Error("HTTP " + res.status);
-
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    
     const data = await res.json();
-    status.textContent =
-      `Grille: ${data.width}x${data.height} — Entry (${data.entry.x},${data.entry.y}) — Treasure (${data.treasure.x},${data.treasure.y})`;
-
-    // Render grid
-    grid.innerHTML = "";
-    // rows = tableau de strings (32 chars)
-    for (let y = 0; y < data.rows.length; y++) {
-      const row = data.rows[y];
-      for (let x = 0; x < row.length; x++) {
-        const sym = row[x];
-
-        const cell = document.createElement("div");
-        cell.className = "cell";
-        cell.dataset.x = String(x);
-        cell.dataset.y = String(y);
-        cell.dataset.symbol = sym;
-        cell.textContent = sym;
-
-        cell.addEventListener("click", () => onCellClick(x, y));
-        grid.appendChild(cell);
-      }
-    }
+    renderGrid(data);
+    updateStatus(`Connecté. Taille: ${data.width}x${data.height}`);
   } catch (e) {
-    status.textContent = "Erreur: " + e.message;
+    updateStatus("Erreur de connexion");
+    showToast("Impossible de charger le donjon", "error");
+    console.error(e);
   }
 }
 
-async function onCellClick(x, y) {
-  setMessage("");
+/**
+ * Envoie une modification au serveur.
+ * Gère le EditResultDto { success, message, errorCode, data }
+ */
+async function sendAction(x, y, isDelete = false) {
+  const url = "/api/tiles";
+  const method = isDelete ? "DELETE" : "POST";
+  const payload = { x, y };
+  
+  // Si c'est un ajout, on ajoute le type de tile
+  if (!isDelete) {
+    payload.tile = state.selectedTile;
+  }
 
+  // Optimistic UI : On pourrait mettre à jour visuellement tout de suite,
+  // mais vu que c'est un projet étudiant, on attend la réponse pour être sûr (Single Source of Truth).
+  
   try {
-    if (mode === "place") {
-      // Payload : nom de la tuile (classe)
-      const payload = { x, y, tile: selectedTile };
+    const res = await fetch(url, {
+      method: method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
 
-      const res = await fetch("/api/tiles", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
+    // Lecture de la réponse JSON (EditResultDto)
+    // Si le serveur renvoie 400/500, on espère qu'il renvoie quand même le JSON
+    const result = await res.json();
 
-      const txt = await res.text();
-      // Si l’API n’est pas encore prête, on affiche le message brut
-      setMessage(`POST /api/tiles (${x},${y}) → ${res.status} ${txt}`);
-
+    if (result.success) {
+      // Succès
+      log(`${method} [${x},${y}] : OK`);
+      // On recharge la grille pour voir le résultat validé par le core
+      await loadDungeon();
     } else {
-      const payload = { x, y };
-
-      const res = await fetch("/api/tiles", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-
-      const txt = await res.text();
-      setMessage(`DELETE /api/tiles (${x},${y}) → ${res.status} ${txt}`);
+      // Erreur métier (ex: "Case occupée", "Héros bloque")
+      log(`${method} [${x},${y}] : ERREUR ${result.errorCode}`);
+      showToast(result.message || "Action impossible", "error");
     }
 
-    // refresh après tentative (même si 501, on garde un comportement stable)
-    await loadDungeon();
-
   } catch (e) {
-    setMessage("Erreur: " + e.message);
+    log("Erreur réseau");
+    console.error(e);
   }
 }
 
-function bindUI() {
-  // boutons tiles
-  document.querySelectorAll("button[data-tile]").forEach(btn => {
-    btn.addEventListener("click", () => setSelectedTile(btn.dataset.tile));
-  });
+// --- RENDERING ---
 
-  // modes
+/**
+ * Convertit les symboles ASCII en classes CSS visuelles
+ */
+function getTileClassFromSymbol(sym) {
+  switch (sym) {
+    case '#': return 'WallTile';
+    case '.': return 'FloorTile';
+    case 'X': return 'TrapTile';
+    case 'E': return 'EntryTile';
+    case 'T': return 'TreasureTile';
+    default: return 'FloorTile';
+  }
+}
+
+function renderGrid(dungeonData) {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+
+  // Mapping des occupants (si disponibles dans le JSON, sinon on se base sur les symboles)
+  // Note: Ton backend actuel renvoie "rows" (tableau de strings).
+  
+  dungeonData.rows.forEach((rowStr, y) => {
+    for (let x = 0; x < rowStr.length; x++) {
+      const char = rowStr[x];
+      
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.dataset.x = x;
+      cell.dataset.y = y;
+      
+      // Logique d'affichage
+      if (char === 'H') {
+        // C'est un héros, mais qu'y a-t-il dessous ? Supposons Floor pour l'instant
+        cell.dataset.type = 'FloorTile'; 
+        const hero = document.createElement("div");
+        hero.className = "occupant-hero";
+        cell.appendChild(hero);
+      } else if (char === 'M') {
+        cell.dataset.type = 'FloorTile'; 
+        const monster = document.createElement("div");
+        monster.className = "occupant-monster";
+        cell.appendChild(monster);
+      } else {
+        cell.dataset.type = getTileClassFromSymbol(char);
+      }
+
+      // Events
+      // Clic Gauche : Action principale (selon le mode)
+      cell.addEventListener("click", () => {
+        if (state.mode === 'place') sendAction(x, y, false);
+        else sendAction(x, y, true);
+      });
+
+      // Clic Droit : Toujours supprimer (raccourci UX)
+      cell.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        sendAction(x, y, true); // Force delete
+      });
+
+      grid.appendChild(cell);
+    }
+  });
+}
+
+// --- INITIALIZATION ---
+
+function bindEvents() {
+  // Mode switcher
   document.getElementById("modePlace").addEventListener("click", () => setMode("place"));
   document.getElementById("modeRemove").addEventListener("click", () => setMode("remove"));
 
-  // reload
-  document.getElementById("reload").addEventListener("click", () => loadDungeon());
+  // Tile palette
+  document.querySelectorAll(".btn-tile").forEach(btn => {
+    btn.addEventListener("click", () => setSelectedTile(btn.dataset.tile));
+  });
 
-  // defaults
-  setSelectedTile("FloorTile");
-  setMode("place");
+  // Reload
+  document.getElementById("reload").addEventListener("click", loadDungeon);
 }
 
-window.addEventListener("DOMContentLoaded", async () => {
-  bindUI();
-  await loadDungeon();
+window.addEventListener("DOMContentLoaded", () => {
+  bindEvents();
+  loadDungeon();
+});
+
+// ... (ton code existant) ...
+
+function bindEvents() {
+  // Mode switcher
+  document.getElementById("modePlace").addEventListener("click", () => setMode("place"));
+  document.getElementById("modeRemove").addEventListener("click", () => setMode("remove"));
+
+  // Tile palette
+  document.querySelectorAll(".btn-tile").forEach(btn => {
+    btn.addEventListener("click", () => setSelectedTile(btn.dataset.tile));
+  });
+
+  // Reload
+  document.getElementById("reload").addEventListener("click", loadDungeon);
+
+  // --- AJOUT VUE 3D ---
+  const btn3d = document.getElementById("toggle3D");
+  if(btn3d) {
+    btn3d.addEventListener("click", () => {
+        document.querySelector(".dungeon-container").classList.toggle("iso-view");
+        btn3d.classList.toggle("active");
+        
+        // Petit feedback visuel
+        if (btn3d.classList.contains("active")) {
+          btn3d.textContent = "⚠ Désactiver Vue 3D";
+        } else {
+          btn3d.textContent = "⚠ Activer Vue 3D (Beta)";
+        }
+    });
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  bindEvents();
+  loadDungeon();
 });

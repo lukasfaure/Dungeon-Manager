@@ -2,54 +2,44 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Dungeon Manager</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dungeon Manager — The Gate</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+  
   <link rel="stylesheet" href="/style.css" />
-  <script src="/app.js" defer></script>
 </head>
 
-<body>
-  <header class="header">
-    <h1>Dungeon Manager</h1>
-    <div id="status" class="status">Chargement…</div>
+<body class="home-body">
+  
+  <div class="overlay"></div>
+
+  <header class="navbar">
+    <div class="logo">DM<span class="dot">.</span></div>
+    <nav>
+      <a href="#" class="nav-link">Wiki</a>
+      <a href="#" class="nav-link">Bestiaire</a>
+    </nav>
   </header>
 
-  <section class="panel">
-    <h2>Éditeur</h2>
-
-    <div class="toolbar">
-      <div class="tool">
-        <div class="tool-title">Tuile sélectionnée</div>
-        <div id="selectedTile" class="selected">FloorTile</div>
-      </div>
-
-      <div class="tool">
-        <div class="tool-title">Actions</div>
-        <div class="buttons">
-          <button class="btn" data-tile="FloorTile">Floor</button>
-          <button class="btn" data-tile="WallTile">Wall</button>
-          <button class="btn" data-tile="TrapTile">Trap</button>
-          <button class="btn" data-tile="EntryTile">Entry</button>
-          <button class="btn" data-tile="TreasureTile">Treasure</button>
-        </div>
-      </div>
-
-      <div class="tool">
-        <div class="tool-title">Mode</div>
-        <div class="buttons">
-          <button id="modePlace" class="btn btn-primary" data-mode="place">Placer</button>
-          <button id="modeRemove" class="btn" data-mode="remove">Supprimer</button>
-          <button id="reload" class="btn" type="button">Rafraîchir</button>
-        </div>
+  <main class="hero-section">
+    <div class="hero-content">
+      <h1 class="glitch-title" data-text="DUNGEON MANAGER">DUNGEON MANAGER</h1>
+      <p class="subtitle">Façonnez le destin. Bâtissez la légende.</p>
+      
+      <div class="cta-container">
+        <a href="/game" class="btn-start">
+          <span class="rune">⚔</span> Entrer dans le Donjon
+        </a>
       </div>
     </div>
-
-    <div id="apiMessage" class="api-message" aria-live="polite"></div>
-  </section>
-
-  <main class="main">
-    <div class="grid-title">Grille (clique sur une case)</div>
-    <div id="grid" class="grid" role="grid" aria-label="Dungeon grid"></div>
   </main>
+
+  <footer class="footer">
+    <p>CodingWeek Project &copy; 2026 — <span class="status-indicator">Système Opérationnel</span></p>
+  </footer>
+
 </body>
 </html>
