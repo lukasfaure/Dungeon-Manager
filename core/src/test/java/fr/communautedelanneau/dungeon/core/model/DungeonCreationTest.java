@@ -17,8 +17,8 @@ class DungeonCreationTest {
 
         assertNotNull(dungeon);
         assertNotNull(dungeon.grid());
-        assertEquals(32, dungeon.grid().width());
-        assertEquals(32, dungeon.grid().height());
+        assertEquals(16, dungeon.grid().width());
+        assertEquals(16, dungeon.grid().height());
     }
 
     @Test

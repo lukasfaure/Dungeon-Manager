@@ -20,10 +20,12 @@ public class DungeonEditorService {
 
     private final Dungeon dungeon;
     private BudgetManager budgetManager;
+    private final int initialBudget;
 
     public DungeonEditorService(Dungeon dungeon, BudgetManager budgetManager) {
         this.dungeon = dungeon;
         this.budgetManager = budgetManager;
+        this.initialBudget = budgetManager.remaining();
     }
 
     public BudgetManager budgetManager() {
@@ -32,6 +34,33 @@ public class DungeonEditorService {
 
     public Dungeon dungeon() {
         return this.dungeon;
+    }
+
+    public void resetDungeon() {
+        int width = this.dungeon.grid().width();
+        int height = this.dungeon.grid().height();
+
+        var creator = new DefaultTileCreator();
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                Cell cell = this.dungeon.grid().cellAt(new Position(x, y));
+                cell.setTile(creator.createFloor());
+                cell.setOccupant(null);
+                cell.clearMonsters();
+            }
+        }
+
+        if (width > 0 && height > 0) {
+            Position entryPos = new Position(0, 0);
+            Position treasurePos = new Position(width - 1, height - 1);
+            this.dungeon.setEntry(entryPos);
+            this.dungeon.setTreasure(treasurePos);
+            this.dungeon.grid().cellAt(entryPos).setTile(creator.createEntry());
+            this.dungeon.grid().cellAt(treasurePos).setTile(creator.createTreasure());
+        }
+
+        this.budgetManager = new BudgetManager(initialBudget);
     }
 
     public EditResult place(String tileId, Position pos) {
@@ -93,6 +122,8 @@ public class DungeonEditorService {
     } else if (tileId.equals("treasure")) {
         remove_treasure(); // Retire l'ancien
         place_new_treasure(cell); // Met à jour la coordonnée dans Dungeon
+    } else {
+        cell.setTile(newTile);
     }
 
     // On retourne le succès
@@ -240,12 +271,13 @@ public class DungeonEditorService {
             return new EditResult("Déjà un objet sur la case : (" + x + "," + y + ") :( , veuillez le remove avant de placer un" + tile.type() + " !", false);
         }
 
-        if(monster != null) {
-            return new EditResult("Déjà un monstre sur la case : (" + x + "," + y + ") :( , veuillez remove le " + monster.type() + "avant de poser un " + monsterType + "!", false);
-        }
 
         MonsterCreator creator = new DefaultMonsterCreator();
 
+      
+        if(monster != null) {
+            return new EditResult("Déjà un monstre sur la case : (" + x + "," + y + ") :( , veuillez remove le " + monster.type() + "avant de poser un " + monsterType + "!", false);
+        }
         Monster new_monster = switch (monsterType) {
             case "goblin" -> creator.createGoblin();
             case "nazgul" -> creator.createNazgul();

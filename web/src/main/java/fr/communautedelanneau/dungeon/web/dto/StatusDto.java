@@ -1,0 +1,12 @@
+package fr.communautedelanneau.dungeon.web.dto;
+
+import java.util.List;
+
+public record StatusDto(
+    int budget,
+    int level,
+    int waiting,
+    boolean empty,
+    List<ActorDto> heroes,
+    List<ActorDto> monsters
+) { }

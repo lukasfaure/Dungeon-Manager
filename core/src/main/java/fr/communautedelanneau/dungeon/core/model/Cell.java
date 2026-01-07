@@ -46,6 +46,10 @@ public class Cell {
         this.monsters = null;
     }
 
+    public void clearMonsters() {
+        this.monsters = null;
+    }
+
     public boolean isEmpty() {
         return (herooccupant == null && monsters == null);
     }
