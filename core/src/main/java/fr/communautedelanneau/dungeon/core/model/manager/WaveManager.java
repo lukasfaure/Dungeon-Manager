@@ -28,6 +28,10 @@ public class WaveManager {
         waitingQueue.addAll(heroes);
     }
 
+    public int getWaitingQueueSize() {
+        return waitingQueue.size();
+    }
+
     private void trySpawnNextHero() {
         if (waitingQueue.isEmpty()) return;
         Position entryPos = dungeon.entry();
