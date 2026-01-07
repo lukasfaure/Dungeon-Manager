@@ -1,6 +1,10 @@
 package fr.communautedelanneau.dungeon.tui.render;
 
 import fr.communautedelanneau.dungeon.core.model.Cell;
+import fr.communautedelanneau.dungeon.core.model.monster.Goblin;
+import fr.communautedelanneau.dungeon.core.model.monster.Monster;
+import fr.communautedelanneau.dungeon.core.model.monster.Nazgul;
+import fr.communautedelanneau.dungeon.core.model.monster.Urukhai;
 import fr.communautedelanneau.dungeon.core.model.tile.EntryTile;
 import fr.communautedelanneau.dungeon.core.model.tile.FloorTile;
 import fr.communautedelanneau.dungeon.core.model.tile.Tile;
@@ -15,8 +19,13 @@ public final class SymbolMapper {
     private SymbolMapper() {}
 
     public static char symbolOf(Cell cell) {
-       if (cell.getOccupant() != null) return 'H';
-       if (!cell.getMonsters().isEmpty()) return 'M';
+      if (cell.getOccupant() != null) return 'H';
+      if (cell.getMonsters() != null) {
+        Monster monster = cell.getMonsters();
+        if (monster instanceof Goblin) return 'G';
+        if (monster instanceof Nazgul) return 'N';
+        if (monster instanceof Urukhai) return 'U';
+       }
         Tile tile = cell.getTile();
 
         if (tile instanceof EntryTile) return 'E';
@@ -37,7 +46,7 @@ public final class SymbolMapper {
                   E = EntryTile
                   T = TreasureTile
                   H = Hero
-                  M = Monster (one or more)
+                  M = Monster (only one)
                 """;
     }
 }
