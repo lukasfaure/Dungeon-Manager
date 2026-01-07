@@ -32,8 +32,8 @@ public final class Dungeon {
         }
 
         // On pose les tuiles spéciales
-        grid.cellAt(entry).setTile(new EntryTile(0));
-        grid.cellAt(treasure).setTile(new TreasureTile(0));
+        grid.cellAt(entry).setTile(new EntryTile());
+        grid.cellAt(treasure).setTile(new TreasureTile());
 
         return new Dungeon(grid, entry, treasure);
     }

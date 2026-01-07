@@ -6,8 +6,8 @@ public class WallTile implements Tile {
 
     private final int cost;
 
-    public WallTile(int cost) {
-        this.cost = cost;
+    public WallTile() {
+        this.cost = 0;
     }
 
     @Override
@@ -29,5 +29,4 @@ public class WallTile implements Tile {
     public void accept(TileVisitor visitor, Cell cell) {
         visitor.visit(this, cell);
     }
-    
 }

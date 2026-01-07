@@ -1,6 +1,7 @@
 package fr.communautedelanneau.dungeon.tui.commands;
 
 import fr.communautedelanneau.dungeon.core.app.GameFacade;
+import fr.communautedelanneau.dungeon.core.edit.EditResult;
 import fr.communautedelanneau.dungeon.core.model.Position;
 
 public class AddMonsterCommand implements Command {
@@ -28,7 +29,8 @@ public class AddMonsterCommand implements Command {
     @Override
     public void execute() {
         GameFacade facade = GameFacade.getInstance();
-        //facade.addMonster(pos);
+        EditResult result = facade.editor().placeMonster(pos);
+        System.out.println(result.message);
         System.out.println("Monster added at (" + pos.x() + ", " + pos.y() + ").");
     }
     @Override

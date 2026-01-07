@@ -7,8 +7,8 @@ public class FloorTile implements Tile {
 
     private final int cost;
 
-    public FloorTile(int cost) {
-        this.cost = cost;
+    public FloorTile() {
+       this.cost = 0; 
     }
 
     @Override
@@ -30,5 +30,4 @@ public class FloorTile implements Tile {
     public void accept(TileVisitor visitor, Cell cell) {
         visitor.visit(this, cell);
     }
-    
 }

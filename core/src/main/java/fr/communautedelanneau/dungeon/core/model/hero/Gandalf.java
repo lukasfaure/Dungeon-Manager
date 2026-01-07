@@ -16,5 +16,10 @@ public class Gandalf extends Hero{
     public void applyDamage(int damage) {
         setHp(Math.max(0, getHp() - (int)(damage*0.7)));
     }
+
+    @Override
+    public String type(){
+        return "gandalf";
+    }
     
 }

@@ -16,4 +16,9 @@ public class Urukhai extends Monster {
         int finalDamage = Math.max(0, damage - 2);
         setHp(Math.max(0, getHp() - finalDamage));
     }
+
+    @Override
+    public String type(){
+        return "urukhai";
+    }
 }

@@ -1,4 +1,4 @@
-package fr.communautedelanneau.dungeon.core.rules;
+package fr.communautedelanneau.dungeon.core.model;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
