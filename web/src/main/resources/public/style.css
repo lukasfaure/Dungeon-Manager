@@ -449,6 +449,17 @@ body {
 
   transform-style: preserve-3d;
 }
+
+
+.occupant-hero[data-hero="aragorn"] .hero-billboard {
+  transform: rotateZ(-45deg) rotateX(-55deg) scale(2.4) scaleY(2.2);
+}
+.occupant-hero[data-hero="gimli"] .hero-billboard {
+  transform: rotateZ(-45deg) rotateX(-55deg) scale(2.0) scaleY(1.9);
+}
+.occupant-hero[data-hero="aragorn"] {
+  transform: translate(-50%, -100%) translate(18px, -16px) translateZ(2px);
+}
 /* les 2 plans */
 .hero-plane {
   position: absolute;
@@ -484,6 +495,20 @@ body {
 
 .dungeon-container.flat-view .occupant-hero {
   left: 50%;
+}
+
+.dungeon-container.flat-view .occupant-hero[data-hero="gimli"] {
+  width: 40px;
+  height: 40px;
+  transform: translate(-50%, -50%) scale(1);
+}
+.dungeon-container.flat-view .occupant-hero[data-hero="aragorn"] {
+  width: 70px;
+  height: 70px;
+}
+.dungeon-container.flat-view .occupant-hero[data-hero="gandalf"] {
+  width: 40px;
+  height: 40px;
 }
 
 .dungeon-container.flat-view .hero-billboard {
