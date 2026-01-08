@@ -17,6 +17,8 @@
   --h-base: 40px;
   --s: var(--s-base);
   --h: var(--h-base);
+  
+  /* Textures */
   --tex-wall: url('/assets/sidewall.png'), repeating-linear-gradient(45deg, #2a2a2a 0px, #2a2a2a 10px, #1a1a1a 10px, #1a1a1a 11px);
   --tex-wall-east: url('/assets/sidewall2.png'), repeating-linear-gradient(45deg, #2a2a2a 0px, #2a2a2a 10px, #1a1a1a 10px, #1a1a1a 11px);
   --tex-topwall: url('/assets/topwall.png'), repeating-linear-gradient(45deg, #2a2a2a 0px, #2a2a2a 10px, #1a1a1a 10px, #1a1a1a 11px);
@@ -36,6 +38,15 @@
 
 * { box-sizing: border-box; }
 
+/* --- FIX FLOU GLOBAL --- */
+img, .face, .hero-plane, .monster-plane, .billboard, .occupant-hero, .occupant-monster, .hero-billboard, .monster-billboard {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  -ms-interpolation-mode: nearest-neighbor;
+}
+
 body {
   margin: 0;
   height: 100vh;
@@ -46,6 +57,7 @@ body {
   overflow: hidden;
 }
 
+/* --- UI / OVERLAYS --- */
 .endgame-overlay {
   position: fixed;
   inset: 0;
@@ -99,6 +111,7 @@ body {
   pointer-events: none;
 }
 
+/* --- LAYOUT GLOBAL --- */
 .layout {
   display: grid;
   grid-template-rows: 80px 1fr 100px;
@@ -338,6 +351,7 @@ body {
   perspective: 1000px;
 }
 
+/* --- LE DONJON ET LA GRILLE --- */
 .dungeon-wrapper {
   transform-style: preserve-3d;
   transition: transform 0.5s ease;
@@ -379,14 +393,7 @@ body {
   pointer-events: auto;
 }
 
-.cell:hover::after {
-  content: ''; position: absolute; inset: 0;
-  background: rgba(212, 175, 55, 0.3);
-  transform: translateZ(1px);
-  border: 1px solid var(--accent-gold);
-  z-index: 100; pointer-events: none;
-}
-.cell.hovered::after {
+.cell:hover::after, .cell.hovered::after {
   content: ''; position: absolute; inset: 0;
   background: rgba(212, 175, 55, 0.3);
   transform: translateZ(1px);
@@ -394,13 +401,13 @@ body {
   z-index: 100; pointer-events: none;
 }
 
+/* --- FACES DES CUBES 3D --- */
 .face {
   position: absolute;
   width: var(--s); height: var(--s);
   backface-visibility: hidden;
   background-size: var(--s) var(--s);
   background-repeat: repeat;
-  image-rendering: pixelated;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
   pointer-events: none;
 }
@@ -423,44 +430,52 @@ body {
   filter: drop-shadow(0 5px 5px rgba(0,0,0,0.8));
 }
 
+/* --- HÉROS --- */
+/* FIX: Le conteneur ne fait plus 3x la hauteur. Il est à 0x0 au centre du toit du cube */
 .occupant-hero {
   position: absolute;
   left: 50%;
-  top: 100%;
-
-  width: calc(var(--s) * 1.05);
-  height: calc(var(--s) * 3.4);
-
+  top: 50%;
+  width: 0; 
+  height: 0;
   pointer-events: none;
   z-index: 100;
-
-  /* Anchor the hero's feet to the tile center (prevents 1-tile visual offset in isometric 3D) */
-  transform: translate(-50%, -100%) translate(6px, -6px) translateZ(2px);
+  transform: translateZ(var(--h)); /* On se place SUR le sol */
   transform-style: preserve-3d;
 }
+
+/* FIX: Le billboard s'ancre en bas (bottom: 0) sur le point 0x0 du parent */
 .hero-billboard {
   position: absolute;
-  inset: 0;
-
-  transform-origin: center bottom;
-
-  /* ici tu peux garder tes valeurs iso */
-  transform: rotateZ(-45deg) rotateX(-55deg) scale(1.05) scaleY(1.65);
-
+  left: 0;
+  bottom: 0;
+  width: 100%; height: 100%; /* Sera surchargé par les tailles spécifiques */
+  transform-origin: bottom center;
+  transform: translate(-50%, 0) rotateZ(-45deg); /* On centre horizontalement et on tourne */
   transform-style: preserve-3d;
 }
 
-
+/* Tailles réelles et ajustements */
+.occupant-hero[data-hero="gandalf"] .hero-billboard {
+  width: calc(var(--s) * 2);
+  height: calc(var(--s) * 2);
+  /* Ajustement fin pour centrer visuellement le sprite */
+  transform: translate(-50%, 0) rotateZ(-45deg) translate(0, 10%); 
+}
 .occupant-hero[data-hero="aragorn"] .hero-billboard {
-  transform: rotateZ(-45deg) rotateX(-55deg) scale(2.4) scaleY(2.2);
+  width: calc(var(--s) * 2.6);
+  height: calc(var(--s) * 2.6);
+  transform: translate(-50%, 0) rotateZ(-45deg) translate(0, 15%);
 }
 .occupant-hero[data-hero="gimli"] .hero-billboard {
-  transform: rotateZ(-45deg) rotateX(-55deg) scale(2.0) scaleY(1.9);
+  width: calc(var(--s) * 2.0);
+  height: calc(var(--s) * 2.0);
+  transform: translate(-50%, 0) rotateZ(-45deg) translate(0, 10%);
 }
-.occupant-hero[data-hero="aragorn"] {
-  transform: translate(-50%, -100%) translate(18px, -16px) translateZ(2px);
-}
-/* les 2 plans */
+
+/* Suppression des anciens offsets qui cassaient le zoom */
+.occupant-hero[data-hero="aragorn"] { transform: translateZ(var(--h)); }
+
 .hero-plane {
   position: absolute;
   inset: 0;
@@ -478,64 +493,145 @@ body {
 .occupant-hero[data-hero="aragorn"] .hero-plane { background-image: url('/assets/aragorn3D.png'); }
 .occupant-hero[data-hero="gimli"]   .hero-plane { background-image: url('/assets/gimli3D.png'); }
 
-
 .occupant-hero:not([data-hero]) .hero-plane,
 .occupant-hero[data-hero=""] .hero-plane {
   background-image: url('/assets/gandalf3D.png');
 }
+
+/* --- HÉROS 2D / FLAT VIEW --- */
 .dungeon-container.flat-view .occupant-hero {
   top: 50%;
-
-  /* back to the old 2D sprite footprint */
-  width: 32px;
-  height: 32px;
-
-  transform: translate(-50%, -50%) scale(0.9);
-}
-
-.dungeon-container.flat-view .occupant-hero {
   left: 50%;
+  transform: translate(-50%, -50%); /* Centrage simple 2D */
+  width: calc(var(--s) * 0.8);
+  height: calc(var(--s) * 0.8);
 }
 
 .dungeon-container.flat-view .occupant-hero[data-hero="gimli"] {
-  width: 40px;
-  height: 40px;
-  transform: translate(-50%, -50%) scale(1);
+  width: var(--s);
+  height: var(--s);
+  transform: translate(-50%, -50%);
 }
 .dungeon-container.flat-view .occupant-hero[data-hero="aragorn"] {
-  width: 70px;
-  height: 70px;
+  width: calc(var(--s) * 1.75);
+  height: calc(var(--s) * 1.75);
+  transform: translate(-50%, -50%);
 }
 .dungeon-container.flat-view .occupant-hero[data-hero="gandalf"] {
-  width: 40px;
-  height: 40px;
+  width: var(--s);
+  height: var(--s);
+  transform: translate(-50%, -50%);
 }
 
-.dungeon-container.flat-view .hero-billboard {
-  transform: none;
-  filter: none;
-}
-
-.dungeon-container.flat-view .hero-plane {
-  background-position: center center;
-  background-size: contain;
-}
-
-.dungeon-container.flat-view .hero-plane.plane-b {
-  display: none;
-}
+.dungeon-container.flat-view .hero-billboard { transform: none; filter: none; width: 100%; height: 100%; left: auto; bottom: auto; }
+.dungeon-container.flat-view .hero-plane { background-position: center center; background-size: contain; }
+.dungeon-container.flat-view .hero-plane.plane-b { display: none; }
 
 .dungeon-container.flat-view .occupant-hero[data-hero="gandalf"] .hero-plane { background-image: url('/assets/gandalf2D.png'); }
 .dungeon-container.flat-view .occupant-hero[data-hero="aragorn"] .hero-plane { background-image: url('/assets/aragorn2D.png'); }
 .dungeon-container.flat-view .occupant-hero[data-hero="gimli"]   .hero-plane { background-image: url('/assets/gimli2D.png'); }
-
 .dungeon-container.flat-view .occupant-hero:not([data-hero]) .hero-plane,
-.dungeon-container.flat-view .occupant-hero[data-hero=""] .hero-plane {
-  background-image: url('/assets/gandalf2D.png');
+.dungeon-container.flat-view .occupant-hero[data-hero=""] .hero-plane { background-image: url('/assets/gandalf2D.png'); }
+
+/* --- MONSTRES --- */
+/* FIX: Même logique, point zéro au centre du toit */
+.occupant-monster {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 100;
+  transform: translateZ(var(--h));
+  transform-style: preserve-3d;
 }
 
-.occupant-monster { background: radial-gradient(circle, #aa2e25, #220000); border: 1px solid #f55; border-radius: 50%; }
+.monster-billboard {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%; height: 100%;
+  transform-origin: bottom center;
+  transform: translate(-50%, 0) rotateZ(-45deg);
+  transform-style: preserve-3d;
+}
 
+/* Tailles réelles et ajustements */
+.occupant-monster[data-monster="goblin"] .monster-billboard {
+  width: calc(var(--s) * 1.5);
+  height: calc(var(--s) * 1.5);
+  transform: translate(-50%, 0) rotateZ(-45deg) translate(0, 10%);
+}
+.occupant-monster[data-monster="urukhai"] .monster-billboard {
+  width: calc(var(--s) * 3);
+  height: calc(var(--s) * 3);
+  transform: translate(-50%, 0) rotateZ(-45deg) translate(0, 10%);
+}
+.occupant-monster[data-monster="nazgul"] .monster-billboard {
+  width: calc(var(--s) * 3);
+  height: calc(var(--s) * 3);
+  transform: translate(-50%, 0) rotateZ(-45deg) translate(0, 10%);
+}
+
+/* Suppression des offsets */
+.occupant-monster[data-monster="nazgul"] { transform: translateZ(var(--h)); }
+
+.monster-plane {
+  position: absolute;
+  inset: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: contain;
+  backface-visibility: hidden;
+}
+
+.monster-plane.plane-a { transform: rotateY(0deg); }
+.monster-plane.plane-b { transform: rotateY(90deg); }
+
+.occupant-monster[data-monster="urukhai"] .monster-plane { background-image: url('/assets/urukhai3D.png'); }
+.occupant-monster[data-monster="nazgul"] .monster-plane { background-image: url('/assets/nazgul3D.png'); }
+.occupant-monster[data-monster="goblin"] .monster-plane { background-image: url('/assets/gobelin3D.png'); }
+.occupant-monster:not([data-monster]) .monster-plane,
+.occupant-monster[data-monster=""] .monster-plane { background-image: url('/assets/gobelin3D.png'); }
+
+/* --- MONSTRES 2D / FLAT VIEW --- */
+.dungeon-container.flat-view .occupant-monster {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(var(--s) * 0.8);
+  height: calc(var(--s) * 0.8);
+}
+
+.dungeon-container.flat-view .occupant-monster[data-monster="goblin"] {
+  width: calc(var(--s) * 0.8);
+  height: calc(var(--s) * 0.8);
+  transform: translate(-50%, -50%);
+}
+.dungeon-container.flat-view .occupant-monster[data-monster="urukhai"] {
+  width: calc(var(--s) * 1.2);
+  height: calc(var(--s) * 1.2);
+  transform: translate(-50%, -50%);
+}
+.dungeon-container.flat-view .occupant-monster[data-monster="nazgul"] {
+  width: calc(var(--s) * 1.2);
+  height: calc(var(--s) * 1.2);
+  transform: translate(-50%, -50%);
+}
+
+.dungeon-container.flat-view .monster-billboard { transform: none; filter: none; width: 100%; height: 100%; left: auto; bottom: auto; }
+.dungeon-container.flat-view .monster-plane { background-position: center center; background-size: contain; }
+.dungeon-container.flat-view .monster-plane.plane-b { display: none; }
+
+.dungeon-container.flat-view .occupant-monster[data-monster="urukhai"] .monster-plane { background-image: url('/assets/urukhai2D.png'); }
+.dungeon-container.flat-view .occupant-monster[data-monster="nazgul"] .monster-plane { background-image: url('/assets/nazgul2D.png'); }
+.dungeon-container.flat-view .occupant-monster[data-monster="goblin"] .monster-plane { background-image: url('/assets/gobelin2D.png'); }
+.dungeon-container.flat-view .occupant-monster:not([data-monster]) .monster-plane,
+.dungeon-container.flat-view .occupant-monster[data-monster=""] .monster-plane { background-image: url('/assets/gobelin2D.png'); }
+
+/* --- TUILES SPÉCIALES --- */
 .cell[data-type="TrapTile"] .face-floor { background-image: var(--tex-trap); animation: pulseTrap 2s infinite; }
 .cell[data-type="TrapTile"] .face-top { background-image: var(--tex-trap); }
 
@@ -551,17 +647,13 @@ body {
 .cell[data-type="TreasureTile"] .face-left { background-image: var(--tex-treasure-top); }
 .cell[data-type="TreasureTile"] .face-right::before { background-image: var(--tex-treasure-top); }
 
-.dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-top {
-  transform: none;
-  filter: none;
-}
+.dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-top { transform: none; filter: none; }
 .dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-front,
 .dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-back,
 .dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-right,
-.dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-left {
-  display: none;
-}
+.dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-left { display: none; }
 
+/* --- STYLE FLAT VIEW (2D) GLOBAL --- */
 .dungeon-container.flat-view {
   transform: scale3d(var(--zoom), var(--zoom), 1) !important;
   box-shadow: 0 0 50px rgba(0,0,0,0.5) !important;
@@ -576,11 +668,9 @@ body {
 .dungeon-container.flat-view .face-back,
 .dungeon-container.flat-view .face-right,
 .dungeon-container.flat-view .face-left { display: none !important; }
+.dungeon-container.flat-view .billboard { transform: translate(-50%, -50%) scale(1) !important; }
 
-.dungeon-container.flat-view .billboard {
-  transform: translate(-50%, -50%) scale(1) !important;
-}
-
+/* Gestion affichage faces selon type */
 .cell .face-top, .cell .face-front, .cell .face-back, .cell .face-right, .cell .face-left { display: none; }
 .cell[data-type="WallTile"] .face-top, .cell[data-type="WallTile"] .face-front, .cell[data-type="WallTile"] .face-back, .cell[data-type="WallTile"] .face-right, .cell[data-type="WallTile"] .face-left { display: block; }
 .cell[data-type="WallTile"] .face-top { background-image: var(--tex-topwall); }
@@ -596,6 +686,7 @@ body {
 .cell[data-type="EntryTile"] .face-right,
 .cell[data-type="EntryTile"] .face-left { display: block; }
 
+/* --- TOASTS & NOTIFICATIONS --- */
 .toast-container { position: fixed; top: 100px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 2000; pointer-events: none; }
 .toast {
   background: rgba(10, 10, 15, 0.95);
@@ -617,6 +708,7 @@ body {
 @keyframes fadeOut { to { opacity: 0; transform: translateX(20px); } }
 @keyframes pulseTrap { 0% { filter: brightness(1); } 50% { filter: brightness(1.5) hue-rotate(-20deg); } 100% { filter: brightness(1); } }
 
+/* --- SCREEN OVERLAYS (DARK SOULS STYLE) --- */
 .ds-overlay {
   position: fixed;
   inset: 0;
@@ -680,7 +772,7 @@ body {
   transform: translateY(0);
 }
 
-
+/* --- ACCUEIL --- */
 .home-body {
   background: url('/background2.jpg') no-repeat center center fixed;
   background-size: cover;

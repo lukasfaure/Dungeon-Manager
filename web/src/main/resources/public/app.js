@@ -96,6 +96,7 @@ function createCellElement(x, y) {
   cell.id = `cell-${x}-${y}`;
   cell.dataset.x = String(x);
   cell.dataset.y = String(y);
+  cell.style.zIndex = String(y);
   cell.innerHTML = CELL_INNER_HTML;
   return cell;
 }
@@ -118,11 +119,7 @@ function applyCellFromSymbol(cell, sym) {
 
   if (sym === "M") {
     cell.dataset.type = "FloorTile";
-    if (container) {
-      const monster = document.createElement("div");
-      monster.className = "billboard occupant-monster";
-      container.appendChild(monster);
-    }
+    if (container) container.appendChild(buildMonsterElement());
     return;
   }
 
@@ -213,7 +210,7 @@ function updateSingleCellVisuals(x, y, type, sym) {
   if (sym === "H") {
     if (container) container.appendChild(buildHeroElement());
   } else if (sym === "M") {
-    if (container) container.innerHTML = '<div class="billboard occupant-monster"></div>';
+    if (container) container.appendChild(buildMonsterElement());
   }
 }
 
@@ -234,6 +231,25 @@ function buildHeroElement() {
   bb.appendChild(p2);
   hero.appendChild(bb);
   return hero;
+}
+
+function buildMonsterElement() {
+  const monster = document.createElement("div");
+  monster.className = "occupant-monster";
+
+  const bb = document.createElement("div");
+  bb.className = "monster-billboard";
+
+  const p1 = document.createElement("div");
+  p1.className = "monster-plane plane-a";
+
+  const p2 = document.createElement("div");
+  p2.className = "monster-plane plane-b";
+
+  bb.appendChild(p1);
+  bb.appendChild(p2);
+  monster.appendChild(bb);
+  return monster;
 }
 
 function getSymbolFromClass(cls) {
@@ -593,6 +609,7 @@ async function updateStatusPanel() {
     monsterEl.textContent = formatActors(data.monsters);
     checkTreasureCaptured(data.heroes);
     renderHeroes(data.heroes);
+    renderMonsters(data.monsters);
   } catch (e) {
     budgetEl.textContent = "—";
     waveEl.textContent = "—";
@@ -623,6 +640,24 @@ function renderHeroes(heroes) {
     const type = heroMap.get(key);
     if (type) el.dataset.hero = type;
     else el.dataset.hero = "";
+  });
+}
+
+function renderMonsters(monsters) {
+  const monsterMap = new Map();
+  if (Array.isArray(monsters)) {
+    for (const monster of monsters) {
+      monsterMap.set(`${monster.x},${monster.y}`, monster.type);
+    }
+  }
+
+  document.querySelectorAll(".occupant-monster").forEach(el => {
+    const cell = el.closest(".cell");
+    if (!cell) return;
+    const key = `${cell.dataset.x},${cell.dataset.y}`;
+    const type = monsterMap.get(key);
+    if (type) el.dataset.monster = type;
+    else el.dataset.monster = "";
   });
 }
 
