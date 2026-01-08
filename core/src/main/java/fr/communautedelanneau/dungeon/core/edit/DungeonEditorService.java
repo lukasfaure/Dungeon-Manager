@@ -6,18 +6,18 @@ import fr.communautedelanneau.dungeon.core.factory.tile.DefaultTileCreator;
 import fr.communautedelanneau.dungeon.core.factory.tile.TileCreator;
 import fr.communautedelanneau.dungeon.core.model.Cell;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
+import fr.communautedelanneau.dungeon.core.model.Grid;
 import fr.communautedelanneau.dungeon.core.model.Position;
 import fr.communautedelanneau.dungeon.core.model.manager.BudgetManager;
 import fr.communautedelanneau.dungeon.core.model.monster.Monster;
+import fr.communautedelanneau.dungeon.core.model.strategy.DefaultExpansionStrategy;
+import fr.communautedelanneau.dungeon.core.model.strategy.ExpansionStrategy;
 import fr.communautedelanneau.dungeon.core.model.tile.EntryTile;
 import fr.communautedelanneau.dungeon.core.model.tile.FloorTile;
 import fr.communautedelanneau.dungeon.core.model.tile.Tile;
 import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
 import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
 import fr.communautedelanneau.dungeon.core.model.tile.WallTile;
-
-import fr.communautedelanneau.dungeon.core.model.strategy.*;
-import fr.communautedelanneau.dungeon.core.model.Grid;
 
 public class DungeonEditorService {
 
