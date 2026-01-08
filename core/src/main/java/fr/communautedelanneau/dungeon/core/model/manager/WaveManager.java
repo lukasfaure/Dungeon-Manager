@@ -150,5 +150,6 @@ public class WaveManager {
         heroesEngaged = 0;
         explorationPoints = 0;
         tresor=false;
+
     }
 }

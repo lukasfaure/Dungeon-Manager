@@ -11,9 +11,10 @@
 
         private static GameFacade instance;
 
-        private final Dungeon dungeon;
+        private Dungeon dungeon;
         private final DungeonEditorService editor;
         private final WaveEditorService waveEditor;
+
 
         private GameFacade() {
             this.dungeon = Dungeon.createDefault();
@@ -99,6 +100,12 @@
         // Visible pour les tests
         static void resetInstanceForTests() {
             instance = null;
-}
+        }
+
+    public void reset() {
+        editor.resetDungeon();
+    }
+
+
     }
 
