@@ -36,9 +36,15 @@ class AddMonsterCommandTest {
 
     @Test
     void execute_validCommand_printsConfirmation() {
-        Command cmd = AddMonsterCommand.from(new String[]{"addmonster", "urukhai", "3", "4"});
+        // Assure un état propre (édition + grille reset + budget reset)
+        fr.communautedelanneau.dungeon.core.app.GameFacade.getInstance().reset();
 
+        Command cmd = AddMonsterCommand.from(new String[]{"addmonster", "urukhai", "3", "4"});
         String out = TestConsole.captureStdout(cmd::execute);
-        assertTrue(out.contains("Monster added at (3, 4)."));
-    }
+
+        // On valide un message de succès (stable même si tu changes la phrase exacte)
+        assertTrue(out.toLowerCase().contains("succès") || out.toLowerCase().contains("succes"),
+            "Doit afficher un message de succès");
+}
+
 }

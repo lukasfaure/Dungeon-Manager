@@ -151,13 +151,20 @@ public class WaveEditorService {
             waveManager.reset(); 
             
             //niveau suivant
-            startNewWave();
+            System.out.println("Vous pouvez modifier le donjon, puis lancer la prochaine vague avec 'wave'.");
+
         }
     }
 
     public void playNextTurn() {
         waveManager.nextTurn();
     }
+    public boolean tryStartNewWave() {
+        int before = waveManager.getWaitingQueueSize();
+        startNewWave();
+        return waveManager.getWaitingQueueSize() > before;
+    }
+    
 
     public String consumeLastEvent() {
         return waveManager.consumeLastEvent();
@@ -168,6 +175,11 @@ public class WaveEditorService {
         waveManager.reset();
         currentLevel = 1;
     }
+    public boolean isWaveRunning() {
+        // vague "en cours" s'il reste des héros à jouer OU des héros actifs sur la grille
+        return !(waveManager.isWaveEmpty() || waveManager.checkTreasureReached());
+    }
+
 
     public WaveManager getWaveManager() { return waveManager; }
     public CombatManager getCombatManager() { return combatManager; }
@@ -175,4 +187,5 @@ public class WaveEditorService {
     public ScoreHistory getScoreHistory() {return 
         this.scoreHistory;
         }
+    
 }
