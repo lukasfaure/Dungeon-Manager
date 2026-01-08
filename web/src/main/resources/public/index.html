@@ -15,6 +15,14 @@
 <body class="home-body">
   
   <div class="overlay"></div>
+  <iframe id="gatePreview" class="door-preview" src="/game" title="Aperçu du donjon" aria-hidden="true"></iframe>
+  <div id="doorOverlay" class="door-overlay" aria-hidden="true">
+    <div class="door-frame">
+      <div class="door-panel left"></div>
+      <div class="door-panel right"></div>
+      <div class="door-glow"></div>
+    </div>
+  </div>
 
   <header class="navbar">
     <div class="logo">DM<span class="dot">.</span></div>
@@ -41,5 +49,21 @@
     <p>CodingWeek Project &copy; 2026 — <span class="status-indicator">Système Opérationnel</span></p>
   </footer>
 
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const btn = document.querySelector(".btn-start");
+      const overlay = document.getElementById("doorOverlay");
+      if (!btn || !overlay) return;
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        const preview = document.getElementById("gatePreview");
+        if (preview) preview.classList.add("show");
+        overlay.classList.add("open");
+        window.setTimeout(() => {
+          window.location.href = btn.href;
+        }, 900);
+      });
+    });
+  </script>
 </body>
 </html>

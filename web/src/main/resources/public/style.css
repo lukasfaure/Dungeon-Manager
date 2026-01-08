@@ -27,7 +27,7 @@
   --tex-entry-front: url('/assets/entry_front.png');
   --tex-entry-back: url('/assets/entry_front.png');
   --tex-entry-left: url('/assets/entry_front.png');
-  --tex-entry-right: url('/assets/entry_front.png');
+  --tex-entry-right: url('/assets/entry_front1.png');
   --tex-trap: url('/assets/trap.png');
   --tex-treasure-top: url('/assets/treasure_top.png');
   --tex-treasure-front: url('/assets/treasure_front.png');
@@ -948,6 +948,91 @@ body {
   display: flex; flex-direction: column; color: white;
 }
 .overlay { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.8)); z-index: 0; pointer-events: none; }
+.door-preview {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+  z-index: 50;
+}
+.door-preview.show {
+  opacity: 1;
+}
+.door-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  display: block;
+  perspective: 1200px;
+  background: rgba(0,0,0,0);
+  opacity: 0;
+  visibility: hidden;
+  transition: background 0.4s ease, opacity 0.3s ease;
+}
+.door-frame {
+  position: absolute;
+  inset: 0;
+  height: 100vh;
+  width: 100vw;
+  max-width: none;
+  max-height: none;
+}
+.door-panel {
+  position: relative;
+  top: 0;
+  width: auto;
+  height: 100%;
+  overflow: hidden;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  box-shadow: none;
+  transform-style: preserve-3d;
+  transition: transform 1.6s ease;
+}
+.door-panel.left {
+  position: absolute;
+  right: calc(50% - 20px);
+  left: auto;
+  aspect-ratio: 538 / 973;
+  transform-origin: left center;
+  background-image: url('/assets/door_right2.png');
+}
+.door-panel.right {
+  position: absolute;
+  left: calc(50% - 20px);
+  right: auto;
+  aspect-ratio: 544 / 975;
+  transform-origin: right center;
+  background-image: url('/assets/door_left2.png');
+}
+.door-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(212,175,55,0.2) 0%, rgba(0,0,0,0) 60%);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.door-overlay.open {
+  pointer-events: auto;
+  background: rgba(0,0,0,0.4);
+  opacity: 1;
+  visibility: visible;
+}
+.door-overlay.open .door-panel.left {
+  transform: rotateY(-80deg) translateX(-8%);
+}
+.door-overlay.open .door-panel.right {
+  transform: rotateY(80deg) translateX(8%);
+}
+.door-overlay.open .door-glow {
+  opacity: 1;
+}
 .navbar { position: relative; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 30px 50px; animation: fadeDown 1s ease-out; }
 .logo { font-family: 'Cinzel', serif; font-weight: 900; font-size: 24px; letter-spacing: 2px; color: var(--accent-gold); }
 .dot { color: var(--accent-blue); }

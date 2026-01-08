@@ -412,7 +412,14 @@ function applyZoom() {
 }
 
 function bindEvents() {
+  document.querySelectorAll(".hud-top, .hud-right, .hud-bottom").forEach(el => {
+    el.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+    }, true);
+  });
+
   document.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".hud-top, .hud-right, .hud-bottom")) return;
     if (e.button !== 0) return;
     const cell = getCellFromEvent(e);
     if (!cell) return;
