@@ -26,7 +26,7 @@ class HeroAiServiceDijkstraTest {
 
         for (int y = 0; y < dungeon.grid().height(); y++) {
             for (int x = 0; x < dungeon.grid().width(); x++) {
-                dungeon.grid().cellAt(new Position(x, y)).setTile(new FloorTile(0));
+                dungeon.grid().cellAt(new Position(x, y)).setTile(new FloorTile());
             }
         }
     }
@@ -38,11 +38,10 @@ class HeroAiServiceDijkstraTest {
         dungeon.grid().cellAt(start).setOccupant(hero);
 
         Position trapPos = new Position(2, 1);
-        dungeon.grid().cellAt(trapPos).setTile(new TrapTile(50, 0));
+        dungeon.grid().cellAt(trapPos).setTile(new TrapTile());
 
         HeroAiService ai = new HeroAiService(dungeon, moveManager, new DijkstraStrategy());
 
-        // On simule plusieurs tours
         boolean steppedOnTrap = false;
         int maxSteps = 30;
 
