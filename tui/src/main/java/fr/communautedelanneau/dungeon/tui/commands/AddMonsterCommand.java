@@ -20,8 +20,11 @@ public class AddMonsterCommand implements Command {
         }
 
         String monsterType = parts[1].toLowerCase();
-        if (!monsterType.equals("goblin") && !monsterType.equals("nazgul") && !monsterType.equals("urukhai")) {
-            return () -> System.out.println("Unknown tile: " + monsterType + " (expected: goblin, nazgul, urukhai)");
+        if (!monsterType.equals("goblin")
+                && !monsterType.equals("nazgul")
+                && !monsterType.equals("urukhai")) {
+            return () -> System.out.println(
+                    "Unknown monster: " + monsterType + " (expected: goblin, nazgul, urukhai)");
         }
 
         try {
@@ -36,10 +39,10 @@ public class AddMonsterCommand implements Command {
     @Override
     public void execute() {
         GameFacade facade = GameFacade.getInstance();
-        EditResult result = facade.editor().placeMonster(pos, monsterType);
+        EditResult result = facade.addMonster(pos, monsterType); // ✅ guard phase
         System.out.println(result.message);
-        System.out.println("Monster added at (" + pos.x() + ", " + pos.y() + ").");
     }
+
     @Override
     public boolean isMutating() {
         return true;

@@ -29,7 +29,7 @@ public class RemoveCommand implements Command {
     @Override
     public void execute() {
         GameFacade facade = GameFacade.getInstance();
-        EditResult result = facade.editor().remove(pos);
+        EditResult result = facade.remove(pos); // ✅ guard phase dans GameFacade
         System.out.println(result.message);
     }
 
