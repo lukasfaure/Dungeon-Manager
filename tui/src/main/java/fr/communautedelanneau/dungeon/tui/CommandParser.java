@@ -3,13 +3,15 @@ package fr.communautedelanneau.dungeon.tui;
 import fr.communautedelanneau.dungeon.tui.commands.AddMonsterCommand;
 import fr.communautedelanneau.dungeon.tui.commands.Command;
 import fr.communautedelanneau.dungeon.tui.commands.HelpCommand;
+import fr.communautedelanneau.dungeon.tui.commands.LoadCommand;
+import fr.communautedelanneau.dungeon.tui.commands.NextTurnCommand;
 import fr.communautedelanneau.dungeon.tui.commands.PlaceCommand;
 import fr.communautedelanneau.dungeon.tui.commands.QuitCommand;
 import fr.communautedelanneau.dungeon.tui.commands.RemoveCommand;
+import fr.communautedelanneau.dungeon.tui.commands.SaveCommand;
 import fr.communautedelanneau.dungeon.tui.commands.ShowCommand;
-import fr.communautedelanneau.dungeon.tui.commands.UnknownCommand;
 import fr.communautedelanneau.dungeon.tui.commands.StartCommand;
-import fr.communautedelanneau.dungeon.tui.commands.NextTurnCommand;
+import fr.communautedelanneau.dungeon.tui.commands.UnknownCommand;
 
 public class CommandParser {
 
@@ -34,6 +36,8 @@ public class CommandParser {
             case "start" -> new StartCommand(); 
             case "n" -> new NextTurnCommand();
             case "addmonster" -> AddMonsterCommand.from(parts);
+            case "save" -> SaveCommand.from(parts);
+            case "load" -> LoadCommand.from(parts);
             case "quit", "exit" -> new QuitCommand(controller);
             default -> new UnknownCommand(cmd);
         };

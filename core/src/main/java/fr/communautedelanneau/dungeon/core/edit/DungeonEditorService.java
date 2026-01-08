@@ -124,6 +124,7 @@ public class DungeonEditorService {
         place_new_treasure(cell); // Met à jour la coordonnée dans Dungeon
     } else {
         cell.setTile(newTile);
+        budgetManager.spend(cost);
     }
 
     // On retourne le succès

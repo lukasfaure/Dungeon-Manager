@@ -14,6 +14,8 @@ public class HelpCommand implements Command {
                   n (prochain tour)
                   remove <x> <y>
                   addmonster <kind> <x> <y>
+                  save <game_id>
+                  load <game_id>
                   quit
                 """);
     }
