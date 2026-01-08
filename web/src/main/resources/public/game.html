@@ -27,6 +27,10 @@
     <div class="endgame-text">TRÉSOR PILLÉ</div>
     <div class="endgame-sub">Les héros ont atteint la relique</div>
   </div>
+  <div id="victoryOverlay" class="endgame-overlay victory" aria-live="polite">
+    <div class="endgame-text">VICTOIRE</div>
+    <div class="endgame-sub">Tous les héros sont tombés</div>
+  </div>
 
   <div class="layout">
     
@@ -36,17 +40,7 @@
         <div id="status" class="connection-status">Connexion au noyau...</div>
       </div>
       
-      <div class="stats-bar">
-        <div class="stat-item">
-          <span class="stat-label">Budget</span>
-          <span id="budgetValue" class="stat-value val-gold">—</span>
-        </div>
-        <div class="stat-separator"></div>
-        <div class="stat-item">
-          <span class="stat-label">Vague</span>
-          <span id="waveStatus" class="stat-value val-blue">—</span>
-        </div>
-      </div>
+      <div id="waveBanner" class="wave-banner" aria-live="polite"></div>
 
       <div class="hud-actions-top">
          <a href="/" class="btn-icon danger" title="Quitter">✕</a>
@@ -62,6 +56,20 @@
     </main>
 
     <aside class="hud-right">
+      <div class="panel-glass stats-panel">
+        <h3>Ressources</h3>
+        <div class="stats-bar vertical">
+          <div class="stat-item budget">
+            <span class="stat-label">Budget</span>
+            <span id="budgetValue" class="stat-value val-gold">—</span>
+          </div>
+          <div class="stat-separator"></div>
+          <div class="stat-item">
+            <span class="stat-label">Vague</span>
+            <span id="waveStatus" class="stat-value val-blue">—</span>
+          </div>
+        </div>
+      </div>
       <div class="panel-glass">
         <h3>Journal de bord</h3>
         <div id="apiMessage" class="log-output">Prêt à bâtir.</div>
@@ -106,39 +114,68 @@
         <div class="tile-palette">
           <button class="btn-tile active" data-tile="FloorTile" title="Sol">
             <div class="tile-preview floor"></div>
+            <div class="tile-info">
+              <span class="tile-name">Sol</span>
+              <span class="tile-cost">0</span>
+            </div>
           </button>
           <button class="btn-tile" data-tile="WallTile" title="Mur">
             <div class="tile-preview wall"></div>
+            <div class="tile-info">
+              <span class="tile-name">Mur</span>
+              <span class="tile-cost">2</span>
+            </div>
           </button>
           <button class="btn-tile" data-tile="TrapTile" title="Piège">
             <div class="tile-preview trap"></div>
+            <div class="tile-info">
+              <span class="tile-name">Piège</span>
+              <span class="tile-cost">5</span>
+              <span class="tile-stat">Dégâts 10</span>
+            </div>
           </button>
           <button class="btn-tile" data-tile="EntryTile" title="Entrée / Portail">
             <div class="tile-preview entry"></div>
+            <div class="tile-info">
+              <span class="tile-name">Portail</span>
+              <span class="tile-cost">0</span>
+            </div>
           </button>
           <button class="btn-tile" data-tile="TreasureTile" title="Trésor">
             <div class="tile-preview treasure"></div>
+            <div class="tile-info">
+              <span class="tile-name">Trésor</span>
+              <span class="tile-cost">5</span>
+            </div>
           </button>
-          
           <div class="monster-wrapper">
             <button class="btn-tile" data-tile="Monster" title="Monstre">
-              <div class="tile-preview monster"></div>
+              <div id="monsterPreview" class="tile-preview monster" data-monster="goblin"></div>
+              <div class="tile-info">
+                <span class="tile-name">Monstre</span>
+                <span class="tile-cost" id="monsterCost">—</span>
+              </div>
             </button>
             <select id="monsterType" class="monster-select-mini" title="Type de monstre">
-              <option value="goblin">Gob</option>
-              <option value="urukhai">Uruk</option>
-              <option value="nazgul">Naz</option>
+              <option value="goblin">Gobelin</option>
+              <option value="urukhai">Urukhai</option>
+              <option value="nazgul">Nazgul</option>
             </select>
+            <div class="monster-stats">
+              <div class="stat-chip"><span>HP</span><strong id="monsterHp">—</strong></div>
+              <div class="stat-chip"><span>ATK</span><strong id="monsterAtk">—</strong></div>
+              <div class="stat-chip"><span>Portée</span><strong id="monsterRange">—</strong></div>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="control-group game-actions">
         <button id="waveStart" class="btn-action primary">
-          ▶ Lancer
+          ▶ Lancer la vague
         </button>
         <button id="waveNext" class="btn-action secondary">
-          ➜ Suivant
+          ➜ Tour suivant
         </button>
         <button id="waveAuto" class="btn-action toggle">
           Auto: OFF

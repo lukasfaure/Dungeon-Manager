@@ -23,10 +23,20 @@ let suppressClick = false;
 let hoveredCell = null;
 let gamePaused = false;
 let endgameShown = false;
+let victoryShown = false;
+let heroesEverPresent = false;
+let lastHpMap = new Map();
+let lastHeroPositions = new Map();
 const AUTO_SPEEDS = [1200, 800, 500];
 const AUTO_SPEED_LABELS = ["x0.5", "x1", "x2"];
 let autoSpeedIndex = 1;
 let autoWaveInterval = AUTO_SPEEDS[autoSpeedIndex];
+const HERO_MAX_HP = { aragorn: 100, gandalf: 150, gimli: 200 };
+const MONSTER_STATS = {
+  goblin: { hp: 30, atk: 10, range: 1, cost: 5 },
+  urukhai: { hp: 80, atk: 25, range: 1, cost: 20 },
+  nazgul: { hp: 150, atk: 40, range: 3, cost: 50 }
+};
 
 function showToast(message, type = "info") {
   const container = document.getElementById("toast-container");
@@ -230,6 +240,12 @@ function buildHeroElement() {
   bb.appendChild(p1);
   bb.appendChild(p2);
   hero.appendChild(bb);
+  const hp = document.createElement("div");
+  hp.className = "hp-bar";
+  const hpFill = document.createElement("div");
+  hpFill.className = "hp-fill";
+  hp.appendChild(hpFill);
+  hero.appendChild(hp);
   return hero;
 }
 
@@ -249,6 +265,12 @@ function buildMonsterElement() {
   bb.appendChild(p1);
   bb.appendChild(p2);
   monster.appendChild(bb);
+  const hp = document.createElement("div");
+  hp.className = "hp-bar";
+  const hpFill = document.createElement("div");
+  hpFill.className = "hp-fill";
+  hp.appendChild(hpFill);
+  monster.appendChild(hp);
   return monster;
 }
 
@@ -378,6 +400,13 @@ function snapZoom() {
 function applyZoom() {
   const container = document.querySelector(".dungeon-container");
   if (!container) return;
+  if (container.classList.contains("flat-view")) {
+    const size = TILE_BASE * zoomLevel;
+    container.style.setProperty("--s", `${size}px`);
+    container.style.setProperty("--h", `${size}px`);
+    container.style.setProperty("--zoom", "1");
+    return;
+  }
   const scale = zoomLevel / baseZoom;
   container.style.setProperty("--zoom", String(scale));
 }
@@ -398,6 +427,7 @@ function bindEvents() {
   document.querySelectorAll(".btn-tile").forEach(btn => {
     btn.addEventListener("click", () => setSelectedTile(btn.dataset.tile));
   });
+  document.getElementById("monsterType")?.addEventListener("change", updateMonsterStatsUI);
 
   document.getElementById("reload")?.addEventListener("click", loadDungeon);
   document.getElementById("resetGame")?.addEventListener("click", async () => {
@@ -416,8 +446,12 @@ function bindEvents() {
       }
       setAutoWave(false);
       endgameShown = false;
+      victoryShown = false;
+      heroesEverPresent = false;
+      lastHpMap = new Map();
+      lastHeroPositions = new Map();
       gamePaused = false;
-      hideEndgameOverlay();
+      hideOverlays();
       showToast(result.message, "success");
       await loadDungeon();
     } catch (e) {
@@ -449,6 +483,11 @@ function bindEvents() {
         showToast(result.message || "Action impossible", "error");
         return;
       }
+      victoryShown = false;
+      heroesEverPresent = false;
+      lastHpMap = new Map();
+      lastHeroPositions = new Map();
+      showWaveBanner("Vague lancée");
       showToast(result.message, "success");
       await loadDungeon();
     } catch (e) {
@@ -458,6 +497,7 @@ function bindEvents() {
   });
 
   document.getElementById("waveNext")?.addEventListener("click", async () => {
+    showWaveBanner("Tour suivant");
     await triggerWaveNext(false);
   });
 
@@ -469,9 +509,8 @@ function bindEvents() {
     setAutoWaveSpeed((autoSpeedIndex + 1) % AUTO_SPEEDS.length);
   });
 
-  document.getElementById("endgameOverlay")?.addEventListener("click", () => {
-    hideEndgameOverlay();
-  });
+  document.getElementById("endgameOverlay")?.addEventListener("click", () => hideOverlays());
+  document.getElementById("victoryOverlay")?.addEventListener("click", () => hideOverlays());
 
   const btn3d = document.getElementById("toggle3D");
   if (btn3d) {
@@ -586,6 +625,7 @@ window.addEventListener("DOMContentLoaded", () => {
   loadDungeon();
   snapZoom();
   setAutoWaveSpeed(autoSpeedIndex);
+  updateMonsterStatsUI();
 });
 
 async function refreshStatus() {
@@ -608,8 +648,10 @@ async function updateStatusPanel() {
     heroEl.textContent = formatActors(data.heroes);
     monsterEl.textContent = formatActors(data.monsters);
     checkTreasureCaptured(data.heroes);
-    renderHeroes(data.heroes);
+    renderHeroes(data.heroes, data.monsters);
     renderMonsters(data.monsters);
+    updateDamageEffects(data.heroes, data.monsters);
+    checkHeroesDefeated(data.heroes);
   } catch (e) {
     budgetEl.textContent = "—";
     waveEl.textContent = "—";
@@ -625,40 +667,118 @@ function formatActors(list) {
     .join("\n");
 }
 
-function renderHeroes(heroes) {
-  const heroMap = new Map();
-  if (Array.isArray(heroes)) {
-    for (const hero of heroes) {
-      heroMap.set(`${hero.x},${hero.y}`, hero.type);
+function renderHeroes(heroes, monsters) {
+  const monsterPositions = new Set();
+  if (Array.isArray(monsters)) {
+    for (const monster of monsters) {
+      monsterPositions.add(`${monster.x},${monster.y}`);
     }
   }
 
-  document.querySelectorAll(".occupant-hero").forEach(el => {
-    const cell = el.closest(".cell");
-    if (!cell) return;
-    const key = `${cell.dataset.x},${cell.dataset.y}`;
-    const type = heroMap.get(key);
-    if (type) el.dataset.hero = type;
-    else el.dataset.hero = "";
+  document.querySelectorAll(".cell[data-combat]")?.forEach(cell => {
+    cell.removeAttribute("data-combat");
   });
+
+  const heroList = Array.isArray(heroes) ? heroes : [];
+  const displayHeroes = new Map();
+
+  for (const hero of heroList) {
+    const posKey = `${hero.x},${hero.y}`;
+    let displayKey = posKey;
+    if (monsterPositions.has(posKey)) {
+      const prev = lastHeroPositions.get(hero.type);
+      if (prev) displayKey = `${prev.x},${prev.y}`;
+      const combatCell = document.getElementById(`cell-${hero.x}-${hero.y}`);
+      if (combatCell) combatCell.dataset.combat = "true";
+    }
+    displayHeroes.set(displayKey, hero);
+    lastHeroPositions.set(hero.type, { x: hero.x, y: hero.y });
+  }
+
+  document.querySelectorAll(".occupant-hero").forEach(el => el.remove());
+
+  for (const [posKey, hero] of displayHeroes) {
+    const [x, y] = posKey.split(",").map(Number);
+    const cell = document.getElementById(`cell-${x}-${y}`);
+    if (!cell) continue;
+    const container = cell.querySelector(".occupant-container");
+    if (!container) continue;
+    const el = buildHeroElement();
+    el.dataset.hero = hero.type;
+    const maxHp = HERO_MAX_HP[hero.type] || 100;
+    const pct = Math.max(0, Math.min(100, Math.round((hero.hp / maxHp) * 100)));
+    el.style.setProperty("--hp", `${pct}%`);
+    container.appendChild(el);
+  }
 }
 
 function renderMonsters(monsters) {
-  const monsterMap = new Map();
-  if (Array.isArray(monsters)) {
-    for (const monster of monsters) {
-      monsterMap.set(`${monster.x},${monster.y}`, monster.type);
-    }
-  }
+  const monsterList = Array.isArray(monsters) ? monsters : [];
+  document.querySelectorAll(".occupant-monster").forEach(el => el.remove());
 
-  document.querySelectorAll(".occupant-monster").forEach(el => {
-    const cell = el.closest(".cell");
-    if (!cell) return;
-    const key = `${cell.dataset.x},${cell.dataset.y}`;
-    const type = monsterMap.get(key);
-    if (type) el.dataset.monster = type;
-    else el.dataset.monster = "";
-  });
+  for (const monster of monsterList) {
+    const cell = document.getElementById(`cell-${monster.x}-${monster.y}`);
+    if (!cell) continue;
+    const container = cell.querySelector(".occupant-container");
+    if (!container) continue;
+    const el = buildMonsterElement();
+    el.dataset.monster = monster.type;
+    const maxHp = MONSTER_STATS[monster.type]?.hp || 100;
+    const pct = Math.max(0, Math.min(100, Math.round((monster.hp / maxHp) * 100)));
+    el.style.setProperty("--hp", `${pct}%`);
+    container.appendChild(el);
+  }
+}
+
+function updateDamageEffects(heroes, monsters) {
+  const current = new Map();
+  const applyActors = (actors, kind) => {
+    if (!Array.isArray(actors)) return;
+    actors.forEach((actor, index) => {
+      const key = `${kind}:${actor.type}:${index}`;
+      current.set(key, actor.hp);
+      const prev = lastHpMap.get(key);
+      if (typeof prev === "number" && actor.hp < prev) {
+        spawnDamage(actor.x, actor.y, prev - actor.hp, kind);
+      }
+    });
+  };
+  applyActors(heroes, "hero");
+  applyActors(monsters, "monster");
+  lastHpMap = current;
+}
+
+function spawnDamage(x, y, amount, kind) {
+  const cell = document.getElementById(`cell-${x}-${y}`);
+  if (!cell) return;
+  const dmg = document.createElement("div");
+  dmg.className = `damage-float ${kind}`;
+  dmg.textContent = `-${amount}`;
+  cell.appendChild(dmg);
+  setTimeout(() => dmg.remove(), 900);
+}
+
+function updateMonsterStatsUI() {
+  const type = document.getElementById("monsterType")?.value || "goblin";
+  const stats = MONSTER_STATS[type] || { hp: "—", atk: "—", range: "—", cost: "—" };
+  const hpEl = document.getElementById("monsterHp");
+  const atkEl = document.getElementById("monsterAtk");
+  const rangeEl = document.getElementById("monsterRange");
+  const costEl = document.getElementById("monsterCost");
+  const previewEl = document.getElementById("monsterPreview");
+  if (hpEl) hpEl.textContent = stats.hp;
+  if (atkEl) atkEl.textContent = stats.atk;
+  if (rangeEl) rangeEl.textContent = stats.range;
+  if (costEl) costEl.textContent = stats.cost === "—" ? "—" : `${stats.cost}g`;
+  if (previewEl) previewEl.dataset.monster = type;
+}
+
+function checkHeroesDefeated(heroes) {
+  if (endgameShown || victoryShown) return;
+  if (Array.isArray(heroes) && heroes.length > 0) heroesEverPresent = true;
+  if (heroesEverPresent && Array.isArray(heroes) && heroes.length === 0) {
+    showVictoryOverlay("VICTOIRE", "Tous les héros sont tombés");
+  }
 }
 
 function setAutoWave(enabled) {
@@ -713,22 +833,35 @@ async function triggerWaveNext(silent) {
 }
 
 function showEndgameOverlay(title, subtitle) {
-  const overlay = document.getElementById("endgameOverlay");
-  if (!overlay || endgameShown) return;
+  if (endgameShown) return;
+  showOverlay("endgameOverlay", title, subtitle);
+  endgameShown = true;
+}
+
+function showVictoryOverlay(title, subtitle) {
+  if (victoryShown) return;
+  showOverlay("victoryOverlay", title, subtitle);
+  victoryShown = true;
+}
+
+function showOverlay(id, title, subtitle) {
+  const overlay = document.getElementById(id);
+  if (!overlay) return;
   const text = overlay.querySelector(".endgame-text");
   const sub = overlay.querySelector(".endgame-sub");
   if (text) text.textContent = title;
   if (sub) sub.textContent = subtitle;
   overlay.classList.add("show");
-  endgameShown = true;
   gamePaused = true;
   setAutoWave(false);
 }
 
-function hideEndgameOverlay() {
-  const overlay = document.getElementById("endgameOverlay");
-  if (!overlay) return;
-  overlay.classList.remove("show");
+function hideOverlays() {
+  const overlays = ["endgameOverlay", "victoryOverlay"];
+  overlays.forEach(id => {
+    const overlay = document.getElementById(id);
+    if (overlay) overlay.classList.remove("show");
+  });
   gamePaused = false;
 }
 
@@ -740,4 +873,15 @@ function checkTreasureCaptured(heroes) {
   if (Array.isArray(heroes) && heroes.some(h => h.x === tx && h.y === ty)) {
     showEndgameOverlay("TRÉSOR PILLÉ", "Les héros ont atteint la relique");
   }
+}
+
+function showWaveBanner(message) {
+  const banner = document.getElementById("waveBanner");
+  if (!banner) return;
+  banner.textContent = message;
+  banner.classList.add("show");
+  window.clearTimeout(banner._timer);
+  banner._timer = window.setTimeout(() => {
+    banner.classList.remove("show");
+  }, 1400);
 }
