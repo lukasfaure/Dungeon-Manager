@@ -61,6 +61,20 @@
             return editor.place(tileId, pos);
         }
 
+        public EditResult upgradeSize() {
+        if (!canEdit()) {
+            return new EditResult("Impossible d'agrandir le donjon pendant une vague.", false);
+        }
+        return editor.upgradeSize();
+        }
+
+        public EditResult downgradeSize() {
+        if (!canEdit()) {
+            return new EditResult("Impossible de réduire le donjon pendant une vague.", false);
+        }
+        return editor.downgradeSize();
+        }
+
         public EditResult remove(Position pos) {
             if (!canEdit()) {
                 return new EditResult("Impossible de modifier le donjon pendant une vague.", false);
@@ -101,11 +115,6 @@
         static void resetInstanceForTests() {
             instance = null;
         }
-
-    public void reset() {
-        editor.resetDungeon();
-    }
-
 
     }
 

@@ -9,7 +9,8 @@ public class HelpCommand implements Command {
                   help
                   show
                   place <floor|wall|trap|entry|treasure> <x> <y>
-
+                  score
+                  resize <up|down>
                   start (lance la vague)
                   n (prochain tour)
                   remove <x> <y>

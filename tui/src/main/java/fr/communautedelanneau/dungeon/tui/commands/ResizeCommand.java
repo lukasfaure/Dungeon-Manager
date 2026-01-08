@@ -17,15 +17,14 @@ public class ResizeCommand implements Command {
 
     @Override
     public void execute() {
-        var editor = GameFacade.getInstance().editor();
+        GameFacade facade = GameFacade.getInstance();
         EditResult result;
 
         if ("down".equalsIgnoreCase(action)) {
-            result = editor.downgradeSize();
+            result = facade.downgradeSize(); 
         } else {
-            result = editor.upgradeSize();
+            result = facade.upgradeSize(); 
         }
-
         System.out.println(result.message);
     }
 
