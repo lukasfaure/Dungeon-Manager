@@ -64,6 +64,46 @@
       </div>
     </main>
 
+    <aside class="hud-left">
+      <div class="control-group save-controls">
+        <div class="save-row">
+          <input id="saveName" class="save-input" type="text" placeholder="Nom de sauvegarde">
+          <button id="saveGame" class="btn-action secondary">Sauvegarder</button>
+        </div>
+        <div class="save-row">
+          <select id="saveList" class="save-select"></select>
+          <button id="loadGame" class="btn-action secondary">Charger</button>
+        </div>
+      </div>
+
+      <div class="control-group game-actions">
+        <button id="waveStart" class="btn-action primary">
+          ▶ Lancer la vague
+        </button>
+        <button id="waveNext" class="btn-action secondary">
+          ➜ Tour suivant
+        </button>
+        <button id="waveAbort" class="btn-action secondary">
+          ✕ Abandonner
+        </button>
+        <select id="heroStrategy" class="btn-action secondary" title="Stratégie des héros">
+          <option value="bfs">Chasse du Labyrinthe</option>
+          <option value="dijkstra">Marche des Ombres</option>
+        </select>
+        <button id="waveAuto" class="btn-action toggle">
+          Auto: OFF
+        </button>
+        <button id="waveSpeed" class="btn-action secondary">
+          Vitesse x1
+        </button>
+        <label class="toggle-switch">
+          <input id="combatVideoToggle" type="checkbox" checked>
+          <span class="switch-track"></span>
+          <span class="switch-label">Ciné combat</span>
+        </label>
+      </div>
+    </aside>
+
     <aside class="hud-right">
       <div class="panel-glass stats-panel">
         <h3>Ressources</h3>
@@ -189,44 +229,6 @@
             </div>
           </div>
         </div>
-      </div>
-
-      <div class="control-group save-controls">
-        <div class="save-row">
-          <input id="saveName" class="save-input" type="text" placeholder="Nom de sauvegarde">
-          <button id="saveGame" class="btn-action secondary">Sauvegarder</button>
-        </div>
-        <div class="save-row">
-          <select id="saveList" class="save-select"></select>
-          <button id="loadGame" class="btn-action secondary">Charger</button>
-        </div>
-      </div>
-
-      <div class="control-group game-actions">
-        <button id="waveStart" class="btn-action primary">
-          ▶ Lancer la vague
-        </button>
-        <button id="waveNext" class="btn-action secondary">
-          ➜ Tour suivant
-        </button>
-        <button id="waveAbort" class="btn-action secondary">
-          ✕ Abandonner
-        </button>
-        <select id="heroStrategy" class="btn-action secondary" title="Stratégie des héros">
-          <option value="bfs">Chasse du Labyrinthe</option>
-          <option value="dijkstra">Marche des Ombres</option>
-        </select>
-        <button id="waveAuto" class="btn-action toggle">
-          Auto: OFF
-        </button>
-        <button id="waveSpeed" class="btn-action secondary">
-          Vitesse x1
-        </button>
-        <label class="toggle-switch">
-          <input id="combatVideoToggle" type="checkbox" checked>
-          <span class="switch-track"></span>
-          <span class="switch-label">Ciné combat</span>
-        </label>
       </div>
 
     </footer>

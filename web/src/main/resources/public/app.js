@@ -502,6 +502,7 @@ function bindEvents() {
       heroesEverPresent = false;
       lastHpMap = new Map();
       lastHeroPositions = new Map();
+      state.treasureReached = false;
       gamePaused = false;
       hideOverlays();
       stopCombatVideo();
