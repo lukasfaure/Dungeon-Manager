@@ -91,4 +91,23 @@ public final class GameFacade {
             System.err.println("❌ Erreur de lecture : " + e.getMessage());
         }
     }
+
+    public void deleteGame(String saveName) {
+    if (saveName.endsWith(".json")) {
+        saveName = saveName.substring(0, saveName.length() - 5);
+    }
+
+    try {
+        boolean deleted = persistence.deleteSave(saveName);
+        
+        if (deleted) {
+            System.out.println("🗑️ Sauvegarde '" + saveName + "' supprimée avec succès.");
+        } else {
+            System.out.println("⚠️ Impossible de supprimer : le fichier '" + saveName + "' n'existe pas.");
+        }
+        
+    } catch (IOException e) {
+        System.err.println("❌ Erreur technique lors de la suppression : " + e.getMessage());
+    }
+}
 }

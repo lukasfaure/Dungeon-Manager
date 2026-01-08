@@ -16,6 +16,7 @@ public class HelpCommand implements Command {
                   addmonster <kind> <x> <y>
                   save <game_id>
                   load <game_id>
+                  game_remove <game_id>
                   quit
                 """);
     }

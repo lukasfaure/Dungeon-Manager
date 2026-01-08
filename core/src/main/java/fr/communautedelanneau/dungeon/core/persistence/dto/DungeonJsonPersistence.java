@@ -41,4 +41,10 @@ public class DungeonJsonPersistence {
     
     return Files.exists(file);
 }
+
+    public boolean deleteSave(String saveName) throws IOException {
+        Path file = SAVE_DIR.resolve(saveName + ".json");
+        
+        return Files.deleteIfExists(file);
+    }
 }
