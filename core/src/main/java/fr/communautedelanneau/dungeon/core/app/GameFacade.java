@@ -9,7 +9,7 @@ public final class GameFacade {
 
     private static GameFacade instance;
 
-    private final Dungeon dungeon;
+    private Dungeon dungeon;
     private final DungeonEditorService editor;
     private final WaveEditorService waveEditor;
 

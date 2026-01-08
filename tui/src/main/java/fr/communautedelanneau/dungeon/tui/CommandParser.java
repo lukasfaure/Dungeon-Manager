@@ -10,6 +10,7 @@ import fr.communautedelanneau.dungeon.tui.commands.ShowCommand;
 import fr.communautedelanneau.dungeon.tui.commands.UnknownCommand;
 import fr.communautedelanneau.dungeon.tui.commands.StartCommand;
 import fr.communautedelanneau.dungeon.tui.commands.NextTurnCommand;
+import fr.communautedelanneau.dungeon.tui.commands.ResizeCommand;
 
 public class CommandParser {
 
@@ -33,6 +34,7 @@ public class CommandParser {
             case "remove" -> RemoveCommand.from(parts);
             case "start" -> new StartCommand(); 
             case "n" -> new NextTurnCommand();
+            case "resize" -> ResizeCommand.from(parts);
             case "addmonster" -> AddMonsterCommand.from(parts);
             case "quit", "exit" -> new QuitCommand(controller);
             default -> new UnknownCommand(cmd);

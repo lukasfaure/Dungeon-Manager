@@ -16,11 +16,17 @@ import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
 import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
 import fr.communautedelanneau.dungeon.core.model.tile.WallTile;
 
+import fr.communautedelanneau.dungeon.core.model.strategy.*;
+import fr.communautedelanneau.dungeon.core.model.Grid;
+
 public class DungeonEditorService {
 
     private final Dungeon dungeon;
     private BudgetManager budgetManager;
     private final int initialBudget;
+
+    private int totalExpansionCost = 0; // cout de resize
+    private final ExpansionStrategy expansionStrategy = new DefaultExpansionStrategy();
 
     public DungeonEditorService(Dungeon dungeon, BudgetManager budgetManager) {
         this.dungeon = dungeon;
@@ -60,7 +66,37 @@ public class DungeonEditorService {
             this.dungeon.grid().cellAt(treasurePos).setTile(creator.createTreasure());
         }
 
-        this.budgetManager = new BudgetManager(initialBudget);
+        this.budgetManager = new BudgetManager(initialBudget - totalExpansionCost);
+    }
+
+    public EditResult upgradeSize() { //+2x2 -cout
+        int cost = expansionStrategy.getCost();
+        if (!budgetManager.canSpend(cost)) {
+            return new EditResult("Pas assez de budget pour agrandir !", false);
+        }
+
+        int newSize = expansionStrategy.getSize(dungeon.grid().width());
+
+        this.totalExpansionCost += cost;
+        resizeGrid(newSize);
+        
+        return new EditResult("Agrandissement en " + newSize + "x" + newSize, true);
+    }
+
+    public EditResult downgradeSize() { //-2x2 + remboursement
+        if (dungeon.grid().width() <= 4) return new EditResult("Taille minimale atteinte", false);
+        int cost = expansionStrategy.getCost();
+        this.totalExpansionCost -= cost;
+        
+        int newSize = expansionStrategy.getReducedSize(dungeon.grid().width());
+        resizeGrid(newSize);
+        return new EditResult("Réduction en " + newSize + "x" + newSize + " (10 remboursés)", true);
+    }
+
+    private void resizeGrid(int size) {
+        Grid newGrid = new Grid(size, size);
+        this.dungeon.updateGrid(newGrid);
+        resetDungeon();
     }
 
     public EditResult place(String tileId, Position pos) {
@@ -115,6 +151,7 @@ public class DungeonEditorService {
     if (!this.budgetManager.canSpend(cost)) {
         return new EditResult("Pas assez de budget ! (Coût: " + cost + ", Reste: " + budgetManager.remaining() + ")", false);
     }
+    this.budgetManager.spend(cost);
 
     if (tileId.equals("entry")) {
         remove_entry(); // Retire l'ancienne

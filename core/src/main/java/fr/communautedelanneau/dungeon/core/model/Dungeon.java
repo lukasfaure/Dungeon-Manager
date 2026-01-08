@@ -4,7 +4,7 @@ import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
 
 public final class Dungeon {
 
-    private final Grid grid;
+    private Grid grid;
     private Position entry;
     private Position treasure;
 
@@ -50,4 +50,9 @@ public final class Dungeon {
     public static Dungeon createDefault(){
         return create(16,16, new Position(0, 0), new Position(15, 15));
     }
+
+    public void updateGrid(Grid newGrid) {
+        this.grid = newGrid; // Permet de changer la grille physiquement
+    }
+    
 }
