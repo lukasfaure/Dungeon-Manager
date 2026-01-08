@@ -1,14 +1,24 @@
 package fr.communautedelanneau.dungeon.core.edit;
 
-import fr.communautedelanneau.dungeon.core.ai.HeroAiService;
-import fr.communautedelanneau.dungeon.core.ai.BfsStrategy;
-import fr.communautedelanneau.dungeon.core.model.Dungeon;
-import fr.communautedelanneau.dungeon.core.model.manager.*;
-import fr.communautedelanneau.dungeon.core.model.hero.*;
-import fr.communautedelanneau.dungeon.core.score.*;
-
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+
+import fr.communautedelanneau.dungeon.core.ai.BfsStrategy;
+import fr.communautedelanneau.dungeon.core.ai.HeroAiService;
+import fr.communautedelanneau.dungeon.core.model.Dungeon;
+import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
+import fr.communautedelanneau.dungeon.core.model.hero.Gandalf;
+import fr.communautedelanneau.dungeon.core.model.hero.Gimli;
+import fr.communautedelanneau.dungeon.core.model.hero.Hero;
+import fr.communautedelanneau.dungeon.core.model.manager.CombatManager;
+import fr.communautedelanneau.dungeon.core.model.manager.MoveManager;
+import fr.communautedelanneau.dungeon.core.model.manager.WaveManager;
+import fr.communautedelanneau.dungeon.core.score.ScoreHistory;
+import fr.communautedelanneau.dungeon.core.score.ScoreService;
+import fr.communautedelanneau.dungeon.core.score.WaveResult;
+import fr.communautedelanneau.dungeon.core.score.WaveSummary;
 
 public class WaveEditorService {
     private final Dungeon dungeon;
@@ -49,25 +59,77 @@ public class WaveEditorService {
         }
         System.out.println("Vague de niveau " + level + " préparée (" + currentWave.size() + " héros).");
     }
+    private boolean isTreasureReachable() {
+    Position start = dungeon.entry();
+    Position goal = dungeon.treasure();
+    var grid = dungeon.grid();
 
+    boolean[][] visited = new boolean[grid.height()][grid.width()];
+    ArrayDeque<Position> q = new ArrayDeque<>();
+
+    // Si la case d’entrée ou la case trésor n’est pas walkable, aucun chemin
+    if (!grid.cellAt(start).getTile().isWalkable()) return false;
+    if (!grid.cellAt(goal).getTile().isWalkable()) return false;
+
+    q.add(start);
+    visited[start.y()][start.x()] = true;
+
+    while (!q.isEmpty()) {
+        Position p = q.removeFirst();
+        if (p.equals(goal)) return true;
+
+        int x = p.x();
+        int y = p.y();
+
+        // 4-voisins
+        if (x > 0) tryVisit(x - 1, y, grid, visited, q);
+        if (x < grid.width() - 1) tryVisit(x + 1, y, grid, visited, q);
+        if (y > 0) tryVisit(x, y - 1, grid, visited, q);
+        if (y < grid.height() - 1) tryVisit(x, y + 1, grid, visited, q);
+    }
+
+    return false;
+}
+
+    private void tryVisit(int x, int y,
+                      fr.communautedelanneau.dungeon.core.model.Grid grid,
+                      boolean[][] visited,
+                      ArrayDeque<Position> q) {
+        if (visited[y][x]) return;
+        Position n = new Position(x, y);
+        if (!grid.cellAt(n).getTile().isWalkable()) return;
+
+        visited[y][x] = true;
+        q.addLast(n);
+    }
     /*
     on valide le brouillon et crée la vague dans le manager
      */
-    public void createWave() {
+    public boolean createWave() {
         if (currentWave.isEmpty()) {
             System.out.println("ERREUR: La vague est vide !");
-            return;
+            return false;
         }
+        if (!isTreasureReachable()) {
+            System.out.println("ERREUR: Impossible de lancer la vague : le trésor est inaccessible depuis l'entrée.");
+            System.out.println("Conseil : retirez des murs ou ouvrez un chemin, puis réessayez.");
+            return false;
+    }
         waveManager.addHeroesToWave(new ArrayList<>(currentWave));
         currentWave.clear(); // On vide le brouillon pour la prochaine vague
         System.out.println("Vague validée et prête à entrer !");
+        return true;
     }
 
     public void startNewWave() {
         System.out.println("--- DÉBUT DU NIVEAU " + currentLevel + " ---");
         prepareLevelWave(currentLevel);
-        createWave(); 
-        currentLevel++; 
+        boolean started = createWave();
+        if (started) {
+            currentLevel++;
+        } else {
+            System.out.println("La vague n'a pas été lancée. Corrigez le donjon puis relancez.");
+        } 
     }
 
     public void checkAndProgress() {
