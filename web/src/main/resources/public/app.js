@@ -34,6 +34,7 @@ let lastHpMap = new Map();
 let lastHeroPositions = new Map();
 let combatVideoEnabled = true;
 let combatVideoActive = false;
+let lastDamageAt = 0;
 let editMusic = null;
 let waveMusic = null;
 let audioUnlocked = false;
@@ -659,6 +660,9 @@ function bindEvents() {
         return;
       }
       showToast(result.message, "success");
+      endgameShown = false;
+      victoryShown = false;
+      showEndgameOverlay("ABANDON", "La vague a été abandonnée");
       stopCombatVideo();
       stopFightMusic();
       if (waveMusic) waveMusic.pause();
@@ -1136,10 +1140,22 @@ function playDoorAnimation() {
   if (!overlay) return;
   overlay.classList.add("open");
   overlay.setAttribute("aria-hidden", "false");
+  const doorSound = document.getElementById("doorSound");
+  if (doorSound) {
+    doorSound.currentTime = 0;
+    doorSound.play().catch(() => {});
+  }
   window.setTimeout(() => {
     overlay.classList.remove("open");
     overlay.setAttribute("aria-hidden", "true");
   }, 1800);
+}
+
+function ensureEditingMode() {
+  if (state.canEdit) return;
+  fetch("/api/wave/abort", { method: "POST" })
+    .then(() => loadDungeon())
+    .catch(() => {});
 }
 
 async function loadStrategy() {
@@ -1185,6 +1201,7 @@ function formatActors(list, kind) {
 
 function renderHeroes(heroes, monsters) {
   const monsterPositions = new Set();
+  const monsterList = Array.isArray(monsters) ? monsters : [];
   if (Array.isArray(monsters)) {
     for (const monster of monsters) {
       monsterPositions.add(`${monster.x},${monster.y}`);
@@ -1208,6 +1225,17 @@ function renderHeroes(heroes, monsters) {
       const combatCell = document.getElementById(`cell-${hero.x}-${hero.y}`);
       if (combatCell) combatCell.dataset.combat = "true";
       hasCombat = true;
+    } else {
+      for (const monster of monsterList) {
+        const range = MONSTER_STATS[monster.type]?.range ?? 1;
+        const dist = Math.abs(hero.x - monster.x) + Math.abs(hero.y - monster.y);
+        if (dist <= range) {
+          const combatCell = document.getElementById(`cell-${hero.x}-${hero.y}`);
+          if (combatCell) combatCell.dataset.combat = "true";
+          hasCombat = true;
+          break;
+        }
+      }
     }
     displayHeroes.set(displayKey, hero);
     lastHeroPositions.set(hero.type, { x: hero.x, y: hero.y });
@@ -1251,7 +1279,8 @@ function renderMonsters(monsters) {
 }
 
 function updateCombatState(active) {
-  if (active) {
+  const recentDamage = Date.now() - lastDamageAt < 1200;
+  if (!state.canEdit && (active || recentDamage)) {
     if (combatVideoEnabled) playCombatVideo();
     playFightMusic();
   } else {
@@ -1351,6 +1380,7 @@ function applyAudioVolumes() {
 
 function updateDamageEffects(heroes, monsters) {
   const current = new Map();
+  let damageDetected = false;
   const applyActors = (actors, kind) => {
     if (!Array.isArray(actors)) return;
     actors.forEach((actor, index) => {
@@ -1359,12 +1389,16 @@ function updateDamageEffects(heroes, monsters) {
       const prev = lastHpMap.get(key);
       if (typeof prev === "number" && actor.hp < prev) {
         spawnDamage(actor.x, actor.y, prev - actor.hp, kind);
+        damageDetected = true;
       }
     });
   };
   applyActors(heroes, "hero");
   applyActors(monsters, "monster");
   lastHpMap = current;
+  if (damageDetected) {
+    lastDamageAt = Date.now();
+  }
 }
 
 function spawnDamage(x, y, amount, kind) {
@@ -1436,6 +1470,17 @@ async function triggerWaveNext(silent) {
   if (gamePaused) return;
   try {
     const res = await fetch("/api/wave/next", { method: "POST" });
+    const contentType = res.headers.get("content-type") || "";
+    if (!res.ok) {
+      const text = await res.text();
+      if (!silent) showToast(text || "Erreur serveur", "error");
+      return;
+    }
+    if (!contentType.includes("application/json")) {
+      const text = await res.text();
+      if (!silent) showToast(text || "Réponse invalide", "error");
+      return;
+    }
     const result = await res.json();
     if (!result.success) {
       if (!silent) showToast(result.message || "Action impossible", "error");
@@ -1465,6 +1510,7 @@ function showEndgameOverlay(title, subtitle) {
   if (waveMusic) waveMusic.pause();
   stopFightMusic();
   if (editMusic) editMusic.play().catch(() => {});
+  ensureEditingMode();
 }
 
 function showVictoryOverlay(title, subtitle) {
@@ -1475,6 +1521,7 @@ function showVictoryOverlay(title, subtitle) {
   if (waveMusic) waveMusic.pause();
   stopFightMusic();
   if (editMusic) editMusic.play().catch(() => {});
+  ensureEditingMode();
 }
 
 function playFailSound() {

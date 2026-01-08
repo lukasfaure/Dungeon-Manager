@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import fr.communautedelanneau.dungeon.core.ai.BfsStrategy;
+import fr.communautedelanneau.dungeon.core.ai.DijkstraStrategy;
 import fr.communautedelanneau.dungeon.core.ai.HeroAiService;
 import fr.communautedelanneau.dungeon.core.ai.MoveStrategy;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
@@ -59,6 +60,9 @@ public class WaveEditorService {
         switch (normalized) {
             case "bfs":
                 strategy = new BfsStrategy();
+                break;
+            case "dijkstra":
+                strategy = new DijkstraStrategy();
                 break;
             default:
                 return new EditResult("Stratégie inconnue.", false);

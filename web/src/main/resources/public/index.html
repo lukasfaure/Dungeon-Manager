@@ -16,6 +16,7 @@
   
   <div class="overlay"></div>
   <audio id="homeMusic" src="/assets/main.mp3" loop muted></audio>
+  <audio id="doorSound" src="/assets/door.mp3"></audio>
   <iframe id="gatePreview" class="door-preview" src="/game" title="Aperçu du donjon" aria-hidden="true"></iframe>
   <div id="doorOverlay" class="door-overlay" aria-hidden="true">
     <div class="door-frame">
@@ -72,6 +73,11 @@
         const preview = document.getElementById("gatePreview");
         if (preview) preview.classList.add("show");
         overlay.classList.add("open");
+        const doorSound = document.getElementById("doorSound");
+        if (doorSound) {
+          doorSound.currentTime = 0;
+          doorSound.play().catch(() => {});
+        }
         window.setTimeout(() => {
           window.location.href = btn.href;
         }, 900);

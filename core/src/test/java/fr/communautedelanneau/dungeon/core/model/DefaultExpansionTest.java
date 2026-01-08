@@ -16,7 +16,7 @@ class DefaultExpansionStrategyTest {
 
     @Test
     void testGetCostReturnsCorrectValue() {
-        assertEquals(100, strategy.getCost(), "Le coût d'expansion devrait être de 100.");
+        assertEquals(120, strategy.getCost(), "Le coût d'expansion devrait être de 120.");
     }
 
     @Test

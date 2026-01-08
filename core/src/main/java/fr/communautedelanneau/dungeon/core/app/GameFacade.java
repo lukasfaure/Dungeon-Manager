@@ -47,7 +47,7 @@ public final class GameFacade {
     }
 
     public void reset() {
-        editor.resetAll();
+        editor.resetDungeon();
         waveEditor.reset();
         phase = GamePhase.EDITING;
     }

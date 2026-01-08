@@ -213,7 +213,8 @@
           ✕ Abandonner
         </button>
         <select id="heroStrategy" class="btn-action secondary" title="Stratégie des héros">
-          <option value="bfs">BFS</option>
+          <option value="bfs">Chasse du Labyrinthe</option>
+          <option value="dijkstra">Marche des Ombres</option>
         </select>
         <button id="waveAuto" class="btn-action toggle">
           Auto: OFF
@@ -263,6 +264,7 @@
   <audio id="nazgulPlaceMusic" src="/assets/nazgul.mp3"></audio>
   <audio id="urukhaiPlaceMusic" src="/assets/urukhai.mp3"></audio>
   <audio id="goblinPlaceMusic" src="/assets/goblin.mp3"></audio>
+  <audio id="doorSound" src="/assets/door.mp3"></audio>
 
   <button id="secretTrigger" class="secret-trigger" aria-label="Secret"></button>
   <div id="secretOverlay" class="secret-overlay" aria-hidden="true">

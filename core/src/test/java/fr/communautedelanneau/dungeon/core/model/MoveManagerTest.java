@@ -25,7 +25,7 @@ class MoveManagerTest {
 
     @BeforeEach
     void setUp() {
-        // Convention projet : donjon 32x32
+        // Convention projet : donjon 8x8
         dungeon = Dungeon.createDefault();
         moveManager = new MoveManager(dungeon);
 
@@ -73,8 +73,8 @@ class MoveManagerTest {
     @Test
     void testVagueMouvementFluide() {
         // On se place loin des bords pour éviter les blocages
-        Position posGimli = new Position(10, 10);
-        Position posAragorn = new Position(11, 10);
+        Position posGimli = new Position(3, 3);
+        Position posAragorn = new Position(4, 3);
 
         dungeon.grid().cellAt(posGimli).setOccupant(gimli);
         dungeon.grid().cellAt(posAragorn).setOccupant(aragorn);
@@ -86,11 +86,11 @@ class MoveManagerTest {
             moveManager.moveHero(h, 1, 0);
         }
 
-        assertEquals(aragorn, dungeon.grid().cellAt(new Position(12, 10)).getOccupant(),
-                "Aragorn doit avancer en (12,10)");
-        assertEquals(gimli, dungeon.grid().cellAt(new Position(11, 10)).getOccupant(),
-                "Gimli doit suivre en (11,10)");
-        assertTrue(dungeon.grid().cellAt(new Position(10, 10)).isEmpty(),
+        assertEquals(aragorn, dungeon.grid().cellAt(new Position(5, 3)).getOccupant(),
+                "Aragorn doit avancer en (5,3)");
+        assertEquals(gimli, dungeon.grid().cellAt(new Position(4, 3)).getOccupant(),
+                "Gimli doit suivre en (4,3)");
+        assertTrue(dungeon.grid().cellAt(new Position(3, 3)).isEmpty(),
                 "La case de départ de la vague doit être vide");
     }
     @Test
@@ -114,7 +114,7 @@ class MoveManagerTest {
         // Assert
         assertTrue(aBouge, "Le héros doit pouvoir entrer sur une TrapTile (walkable)");
         assertEquals(aragorn, dungeon.grid().cellAt(piege).getOccupant(), "Aragorn doit être sur la case piège");
-        assertEquals(Math.max(0, hpAvant - 10), aragorn.getHp(), "Aragorn doit perdre 10 HP en entrant sur le piège");
+        assertEquals(Math.max(0, hpAvant - 14), aragorn.getHp(), "Aragorn doit perdre 14 HP en entrant sur le piège");
     }
 
     @Test

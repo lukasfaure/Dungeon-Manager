@@ -281,17 +281,22 @@ public final class DungeonController {
 
         post("/api/wave/next", (req, res) -> {
             res.type("application/json");
-            var facade = GameFacade.getInstance();
-            if (facade.canEdit()) {
-                res.status(400);
-                return gson.toJson(EditResultDto.ko("NO_WAVE", "Aucune vague en cours."));
+            try {
+                var facade = GameFacade.getInstance();
+                if (facade.canEdit()) {
+                    res.status(400);
+                    return gson.toJson(EditResultDto.ko("NO_WAVE", "Aucune vague en cours."));
+                }
+                var waveEditor = facade.waveEditor();
+                facade.nextTurn();
+                String event = waveEditor.consumeLastEvent();
+                int waiting = waveEditor.getWaveManager().getWaitingQueueSize();
+                String msg = event != null ? event : "Tour simulé. Héros en attente : " + waiting;
+                return gson.toJson(EditResultDto.ok(msg));
+            } catch (Exception e) {
+                res.status(500);
+                return gson.toJson(EditResultDto.ko("INTERNAL_ERROR", "Erreur serveur"));
             }
-            var waveEditor = facade.waveEditor();
-            facade.nextTurn();
-            String event = waveEditor.consumeLastEvent();
-            int waiting = waveEditor.getWaveManager().getWaitingQueueSize();
-            String msg = event != null ? event : "Tour simulé. Héros en attente : " + waiting;
-            return gson.toJson(EditResultDto.ok(msg));
         });
 
         get("/api/saves", (req, res) -> {
