@@ -52,11 +52,12 @@
         public boolean canEdit() {
             return phase == GamePhase.EDITING;
         }
+
         public EditResult place(String tileId, Position pos) {
-        if (!canEdit()) {
-            return new EditResult("Impossible de modifier le donjon pendant une vague.", false);
-        }
-        return editor.place(tileId, pos);
+            if (!canEdit()) {
+                return new EditResult("Impossible de modifier le donjon pendant une vague.", false);
+            }
+            return editor.place(tileId, pos);
         }
 
         public EditResult remove(Position pos) {

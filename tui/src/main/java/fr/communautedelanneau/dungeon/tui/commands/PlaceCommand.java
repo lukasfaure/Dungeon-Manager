@@ -37,7 +37,7 @@ public class PlaceCommand implements Command {
     @Override
     public void execute() {
         GameFacade facade = GameFacade.getInstance();
-        EditResult result = facade.place(tileId, pos); // ✅ guard phase dans GameFacade
+        EditResult result = facade.place(this.tileId, this.pos); // guard phase dans GameFacade
         System.out.println(result.message);
     }
 
