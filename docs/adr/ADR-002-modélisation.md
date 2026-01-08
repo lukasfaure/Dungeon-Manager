@@ -147,7 +147,23 @@ Décision :
 - la V1 utilise une stratégie de plus court chemin (BFS) ;
 - des stratégies futures pourront être ajoutées sans modifier le reste du modèle.
 
+Contrairement à BFS, certaines stratégies (ex. Dijkstra) tiennent compte
+d’un coût associé aux tuiles (ex. pièges), permettant une prise de décision
+différente du simple plus court chemin.
+
+
 ---
+### 8) Résultat de vague et score
+
+La fin d’une vague produit un résultat métier factuel (`WaveResult`) contenant :
+- nombre de héros engagés,
+- nombre de héros éliminés,
+- nombre de points d’exploration,
+- atteinte ou non du trésor.
+
+Le calcul du score est effectué séparément par un service dédié (`ScoreService`),
+afin de ne pas polluer la simulation par des règles d’évaluation.
+
 
 ## Alternatives envisagées
 

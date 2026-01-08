@@ -105,6 +105,10 @@ Objectifs :
 Les règles sont encapsulées dans des services dédiés :
 - `DungeonEditorService` : placement et retrait de `Tile`, validations et gestion du budget d’édition.
 - `PlacementValidator` : validation des contraintes (hors grille, tuiles spéciales, budget insuffisant, etc.).
+- Le calcul du score est volontairement isolé dans un service dédié (`ScoreService`).
+- Le moteur de simulation (`WaveManager`) ne fait que produire des données factuelles
+(`WaveResult`), sans logique de scoring.
+
 
 Ces composants correspondent au principe **GRASP Pure Fabrication** afin d’améliorer la cohésion et la testabilité.
 
@@ -115,6 +119,14 @@ Le déplacement des héros repose sur le pattern **Strategy** :
 - `MoveStrategy` (interface) ;
 - `ShortestPathStrategy` ;
 - `SafestPathStrategy`.
+
+Notre version implémente deux stratégies effectives :
+- une stratégie BFS (distance minimale),
+- une stratégie Dijkstra (coût minimal, ex. pièges).
+
+Ces stratégies sont interchangeables sans modifier la simulation,
+conformément au pattern **Strategy**.
+
 
 La simulation est portée par `WaveSimulator` :
 - boucle de tours ;
@@ -187,6 +199,10 @@ Objectifs :
 
 Conséquence :
 - l’ajout d’une commande se fait par ajout d’une nouvelle classe (ex. `PlaceCommand`) et l’enregistrement correspondant dans `CommandParser`.
+
+Certaines commandes (ex. show, score) sont non mutantes et ne déclenchent
+pas automatiquement de re-rendu.
+
 
 ### 11) Principes et patterns retenus
 - **GRASP**
