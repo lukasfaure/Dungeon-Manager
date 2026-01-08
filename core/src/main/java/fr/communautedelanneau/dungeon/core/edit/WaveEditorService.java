@@ -5,6 +5,7 @@ import fr.communautedelanneau.dungeon.core.ai.BfsStrategy;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
 import fr.communautedelanneau.dungeon.core.model.manager.*;
 import fr.communautedelanneau.dungeon.core.model.hero.*;
+import fr.communautedelanneau.dungeon.core.score.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,9 @@ public class WaveEditorService {
     private final MoveManager moveManager;
     private final HeroAiService aiService;
     private int currentLevel;
+
+    private final ScoreService scoreService = new ScoreService();
+    private final ScoreHistory scoreHistory = new ScoreHistory();
 
     private final List<Hero> currentWave = new ArrayList<>();
 
@@ -67,9 +71,25 @@ public class WaveEditorService {
     }
 
     public void checkAndProgress() {
-        if (waveManager.isWaveEmpty()) {
-            System.out.println("\n--- TOUS LES HÉROS SONT MORTS ---");
-            startNewWave(); 
+        if (waveManager.isWaveEmpty() || waveManager.checkTreasureReached()) {
+        
+            WaveResult result = waveManager.generateResult();
+            int waveScore = scoreService.computeScore(result);
+            WaveSummary summary = new WaveSummary(result, waveScore);
+            scoreHistory.addSummary(summary);
+            
+            //Affichage
+            System.out.println("---*** RÉSULTAT DE LA VAGUE ***---");
+            System.out.println("Héros engagés : " + result.heroesEngaged());
+            System.out.println("Héros tués : " + result.heroesKilled());
+            System.out.println("Trésor atteint : " + (result.treasureReached() ? "OUI" : "NON"));
+            System.out.println("Score de la vague : " + summary.score());
+            System.out.println("Score TOTAL : " + scoreHistory.getTotalScore());
+
+            waveManager.reset(); 
+            
+            //niveau suivant
+            startNewWave();
         }
     }
 
@@ -90,4 +110,7 @@ public class WaveEditorService {
     public WaveManager getWaveManager() { return waveManager; }
     public CombatManager getCombatManager() { return combatManager; }
     public int getCurrentLevel() { return currentLevel - 1; }
+    public ScoreHistory getScoreHistory() {return 
+        this.scoreHistory;
+        }
 }

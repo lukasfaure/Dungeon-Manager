@@ -6,9 +6,9 @@ public class NextTurnCommand implements Command {
     
     @Override
     public void execute() {
-        GameFacade.getInstance().waveEditor().playNextTurn();
-        int waiting = GameFacade.getInstance().waveEditor().getWaveManager().getWaitingQueueSize();
-        System.out.println("Tour simulé. Nombre d'héros en attente : " + waiting);
+        var facade = GameFacade.getInstance();
+        facade.waveEditor().playNextTurn();
+        facade.waveEditor().checkAndProgress();
     }
 
     @Override
