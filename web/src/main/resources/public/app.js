@@ -110,29 +110,11 @@ function setCharInDungeon(x, y, ch) {
 function applyCellFromSymbol(cell, sym) {
   const container = cell.querySelector(".occupant-container");
   if (container) container.textContent = "";
-if (sym === "H") {
-  cell.dataset.type = "FloorTile";
-  if (container) {
-    const hero = document.createElement("div");
-    hero.className = "occupant-hero"; // plus besoin de "billboard" ici
-
-    const bb = document.createElement("div");
-    bb.className = "hero-billboard";
-
-    const p1 = document.createElement("div");
-    p1.className = "hero-plane plane-a";
-
-    const p2 = document.createElement("div");
-    p2.className = "hero-plane plane-b";
-
-    bb.appendChild(p1);
-    bb.appendChild(p2);
-    hero.appendChild(bb);
-
-    container.appendChild(hero);
+  if (sym === "H") {
+    cell.dataset.type = "FloorTile";
+    if (container) container.appendChild(buildHeroElement());
+    return;
   }
-  return;
-}
 
   if (sym === "M") {
     cell.dataset.type = "FloorTile";
@@ -229,10 +211,29 @@ function updateSingleCellVisuals(x, y, type, sym) {
   const container = cell.querySelector(".occupant-container");
   if (container) container.innerHTML = "";
   if (sym === "H") {
-    if (container) container.innerHTML = '<div class="billboard occupant-hero"></div>';
+    if (container) container.appendChild(buildHeroElement());
   } else if (sym === "M") {
     if (container) container.innerHTML = '<div class="billboard occupant-monster"></div>';
   }
+}
+
+function buildHeroElement() {
+  const hero = document.createElement("div");
+  hero.className = "occupant-hero";
+
+  const bb = document.createElement("div");
+  bb.className = "hero-billboard";
+
+  const p1 = document.createElement("div");
+  p1.className = "hero-plane plane-a";
+
+  const p2 = document.createElement("div");
+  p2.className = "hero-plane plane-b";
+
+  bb.appendChild(p1);
+  bb.appendChild(p2);
+  hero.appendChild(bb);
+  return hero;
 }
 
 function getSymbolFromClass(cls) {
@@ -386,6 +387,12 @@ function bindEvents() {
   document.getElementById("resetGame")?.addEventListener("click", async () => {
     try {
       const res = await fetch("/api/reset", { method: "POST" });
+      if (!res.ok) {
+        const text = await res.text();
+        showToast(`Erreur serveur (${res.status})`, "error");
+        log(text.slice(0, 200));
+        return;
+      }
       const result = await res.json();
       if (!result.success) {
         showToast(result.message || "Action impossible", "error");
