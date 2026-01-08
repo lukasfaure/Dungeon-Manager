@@ -109,10 +109,25 @@ public class WaveManager {
             if (pos != null && pos.equals(dungeon.treasure())) {
                 lastEvent = "VICTOIRE ! Le trésor a été atteint";
                 System.out.println(lastEvent);
+                clearAllHeroes();
                 return; 
             }
         }
         trySpawnNextHero();
         combatManager.handleMonstersTurn();
+    }
+
+    private void clearAllHeroes() {
+        Grid g = dungeon.grid();
+        for (int y = 0; y < g.height(); y++) {
+            for (int x = 0; x < g.width(); x++) {
+                Position p = new Position(x, y);
+                if (g.cellAt(p).getOccupant() != null) {
+                    g.cellAt(p).setOccupant(null);
+                }
+            }
+        }
+        activeHeroes.clear();
+        waitingQueue.clear();
     }
 }
