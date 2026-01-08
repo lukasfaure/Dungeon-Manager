@@ -44,6 +44,7 @@
 
       <div class="hud-actions-top">
          <a href="/" class="btn-icon danger" title="Quitter">✕</a>
+         <button id="openSettings" class="btn-icon" title="Paramètres">⚙</button>
       </div>
     </header>
 
@@ -70,11 +71,6 @@
           </div>
         </div>
       </div>
-      <div class="panel-glass">
-        <h3>Journal de bord</h3>
-        <div id="apiMessage" class="log-output">Prêt à bâtir.</div>
-      </div>
-
       <div class="panel-glass status-panel">
         <h3>Recensement</h3>
         <div class="status-tabs">
@@ -183,9 +179,54 @@
         <button id="waveSpeed" class="btn-action secondary">
           Vitesse x1
         </button>
+        <label class="toggle-switch">
+          <input id="combatVideoToggle" type="checkbox" checked>
+          <span class="switch-track"></span>
+          <span class="switch-label">Ciné combat</span>
+        </label>
       </div>
 
     </footer>
+  </div>
+
+  <div id="settingsPanel" class="settings-panel" aria-hidden="true">
+    <div class="settings-card">
+      <div class="settings-header">
+        <h3>Paramètres</h3>
+        <button id="closeSettings" class="btn-icon">✕</button>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Musique</span>
+        <input id="musicVolume" class="settings-range" type="range" min="0" max="100" value="60">
+        <span id="musicValue" class="settings-value">60%</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Effets</span>
+        <input id="sfxVolume" class="settings-range" type="range" min="0" max="100" value="80">
+        <span id="sfxValue" class="settings-value">80%</span>
+      </div>
+    </div>
+  </div>
+
+  <audio id="editMusic" src="/assets/edit.mp3" loop></audio>
+  <audio id="waveMusic" src="/assets/wave.mp3"></audio>
+  <audio id="fightMusic" src="/assets/sword-fight.mp3" loop></audio>
+  <audio id="failMusic" src="/assets/fail.mp3"></audio>
+  <audio id="winMusic" src="/assets/win.mp3"></audio>
+  <audio id="spikeMusic" src="/assets/spike.mp3"></audio>
+  <audio id="trapPlaceMusic" src="/assets/spike_place.mp3"></audio>
+  <audio id="wallPlaceMusic" src="/assets/wall.mp3"></audio>
+  <audio id="portalPlaceMusic" src="/assets/portal.mp3"></audio>
+  <audio id="goldPlaceMusic" src="/assets/gold.mp3"></audio>
+  <audio id="nazgulPlaceMusic" src="/assets/nazgul.mp3"></audio>
+  <audio id="urukhaiPlaceMusic" src="/assets/urukhai.mp3"></audio>
+  <audio id="goblinPlaceMusic" src="/assets/goblin.mp3"></audio>
+
+  <button id="secretTrigger" class="secret-trigger" aria-label="Secret"></button>
+  <div id="secretOverlay" class="secret-overlay" aria-hidden="true">
+    <div class="secret-video-wrap">
+      <video id="secretVideo" src="/assets/skeletton_web.mp4" playsinline controls preload="auto"></video>
+    </div>
   </div>
 
   <div id="toast-container" class="toast-container"></div>

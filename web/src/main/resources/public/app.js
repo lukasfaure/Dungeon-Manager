@@ -3,6 +3,8 @@ const state = {
   mode: "place",
   isDragging: false,
   dungeon: { width: 0, height: 0, rows: [] },
+  prevRows: [],
+  lastHeroes: [],
   actionsSinceSync: 0,
   syncEvery: 25
 };
@@ -27,6 +29,24 @@ let victoryShown = false;
 let heroesEverPresent = false;
 let lastHpMap = new Map();
 let lastHeroPositions = new Map();
+let combatVideoEnabled = true;
+let combatVideoActive = false;
+let editMusic = null;
+let waveMusic = null;
+let audioUnlocked = false;
+let musicVolume = 0.6;
+let sfxVolume = 0.8;
+let fightMusic = null;
+let failMusic = null;
+let winMusic = null;
+let spikeMusic = null;
+let trapPlaceMusic = null;
+let wallPlaceMusic = null;
+let portalPlaceMusic = null;
+let goldPlaceMusic = null;
+let nazgulPlaceMusic = null;
+let urukhaiPlaceMusic = null;
+let goblinPlaceMusic = null;
 const AUTO_SPEEDS = [1200, 800, 500];
 const AUTO_SPEED_LABELS = ["x0.5", "x1", "x2"];
 let autoSpeedIndex = 1;
@@ -148,6 +168,7 @@ async function loadDungeon() {
     const res = await fetch("/api/dungeon");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    state.prevRows = state.dungeon.rows.slice();
     state.dungeon.width = data.width;
     state.dungeon.height = data.height;
     state.dungeon.rows = Array.isArray(data.rows) ? data.rows.slice() : [];
@@ -342,6 +363,7 @@ async function sendAction(x, y, isDelete = false) {
       (isDelete ? "." : tileToSymbol(state.selectedTile));
 
     patchCell(x, y, sym);
+    if (!isDelete) playPlaceSound(state.selectedTile);
 
     if (needsFullRefresh(isDelete)) {
       refreshNow();
@@ -375,6 +397,7 @@ async function sendMonster(x, y) {
       return;
     }
     log(`POST [${x},${y}] : OK`);
+    playMonsterPlaceSound(monsterType);
     await loadDungeon();
   } catch (e) {
     log("Erreur réseau");
@@ -417,9 +440,12 @@ function bindEvents() {
       e.stopPropagation();
     }, true);
   });
+  document.getElementById("settingsPanel")?.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+  }, true);
 
   document.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".hud-top, .hud-right, .hud-bottom")) return;
+    if (e.target.closest(".hud-top, .hud-right, .hud-bottom, .settings-panel")) return;
     if (e.button !== 0) return;
     const cell = getCellFromEvent(e);
     if (!cell) return;
@@ -459,6 +485,10 @@ function bindEvents() {
       lastHeroPositions = new Map();
       gamePaused = false;
       hideOverlays();
+      stopCombatVideo();
+      stopFightMusic();
+      if (winMusic) winMusic.pause();
+      if (failMusic) failMusic.pause();
       showToast(result.message, "success");
       await loadDungeon();
     } catch (e) {
@@ -484,6 +514,15 @@ function bindEvents() {
 
   document.getElementById("waveStart")?.addEventListener("click", async () => {
     try {
+      if (waveMusic) {
+        if (editMusic) editMusic.pause();
+        waveMusic.currentTime = 0;
+        if (audioUnlocked) waveMusic.muted = false;
+        waveMusic.play().catch(() => {});
+        waveMusic.onended = () => {
+          if (editMusic) editMusic.play().catch(() => {});
+        };
+      }
       const res = await fetch("/api/wave/start", { method: "POST" });
       const result = await res.json();
       if (!result.success) {
@@ -518,6 +557,202 @@ function bindEvents() {
 
   document.getElementById("endgameOverlay")?.addEventListener("click", () => hideOverlays());
   document.getElementById("victoryOverlay")?.addEventListener("click", () => hideOverlays());
+  const secretTrigger = document.getElementById("secretTrigger");
+  const secretOverlay = document.getElementById("secretOverlay");
+  const secretVideo = document.getElementById("secretVideo");
+  editMusic = document.getElementById("editMusic");
+  waveMusic = document.getElementById("waveMusic");
+  fightMusic = document.getElementById("fightMusic");
+  failMusic = document.getElementById("failMusic");
+  winMusic = document.getElementById("winMusic");
+  spikeMusic = document.getElementById("spikeMusic");
+  trapPlaceMusic = document.getElementById("trapPlaceMusic");
+  wallPlaceMusic = document.getElementById("wallPlaceMusic");
+  portalPlaceMusic = document.getElementById("portalPlaceMusic");
+  goldPlaceMusic = document.getElementById("goldPlaceMusic");
+  nazgulPlaceMusic = document.getElementById("nazgulPlaceMusic");
+  urukhaiPlaceMusic = document.getElementById("urukhaiPlaceMusic");
+  goblinPlaceMusic = document.getElementById("goblinPlaceMusic");
+  const combatToggle = document.getElementById("combatVideoToggle");
+  const settingsPanel = document.getElementById("settingsPanel");
+  const openSettings = document.getElementById("openSettings");
+  const closeSettings = document.getElementById("closeSettings");
+  const musicSlider = document.getElementById("musicVolume");
+  const sfxSlider = document.getElementById("sfxVolume");
+  const musicValue = document.getElementById("musicValue");
+  const sfxValue = document.getElementById("sfxValue");
+  if (secretTrigger && secretOverlay && secretVideo) {
+    secretTrigger.addEventListener("click", () => {
+      secretOverlay.classList.add("show");
+      secretOverlay.setAttribute("aria-hidden", "false");
+      secretVideo.currentTime = 0;
+      secretVideo.play();
+    });
+    secretOverlay.addEventListener("click", () => {
+      secretOverlay.classList.remove("show");
+      secretOverlay.setAttribute("aria-hidden", "true");
+      secretVideo.pause();
+    });
+  }
+  if (combatToggle) {
+    combatToggle.addEventListener("change", () => {
+      combatVideoEnabled = combatToggle.checked;
+      if (!combatVideoEnabled) stopCombatVideo();
+    });
+  }
+  if (openSettings && settingsPanel) {
+    openSettings.addEventListener("click", () => {
+      settingsPanel.classList.add("show");
+      settingsPanel.setAttribute("aria-hidden", "false");
+    });
+  }
+  if (closeSettings && settingsPanel) {
+    closeSettings.addEventListener("click", () => {
+      settingsPanel.classList.remove("show");
+      settingsPanel.setAttribute("aria-hidden", "true");
+    });
+  }
+  if (settingsPanel) {
+    settingsPanel.addEventListener("click", (e) => {
+      if (e.target === settingsPanel) {
+        settingsPanel.classList.remove("show");
+        settingsPanel.setAttribute("aria-hidden", "true");
+      }
+    });
+  }
+  if (musicSlider) {
+    musicSlider.value = String(Math.round(musicVolume * 100));
+    if (musicValue) musicValue.textContent = `${musicSlider.value}%`;
+    musicSlider.addEventListener("input", () => {
+      musicVolume = Number(musicSlider.value) / 100;
+      if (musicValue) musicValue.textContent = `${musicSlider.value}%`;
+      applyAudioVolumes();
+    });
+  }
+  if (sfxSlider) {
+    sfxSlider.value = String(Math.round(sfxVolume * 100));
+    if (sfxValue) sfxValue.textContent = `${sfxSlider.value}%`;
+    sfxSlider.addEventListener("input", () => {
+      sfxVolume = Number(sfxSlider.value) / 100;
+      if (sfxValue) sfxValue.textContent = `${sfxSlider.value}%`;
+      applyAudioVolumes();
+    });
+  }
+  applyAudioVolumes();
+
+  if (editMusic) {
+    editMusic.muted = true;
+    editMusic.volume = musicVolume;
+    editMusic.play().catch(() => {});
+  }
+  if (waveMusic) {
+    waveMusic.muted = true;
+    waveMusic.volume = musicVolume;
+  }
+  if (fightMusic) {
+    fightMusic.muted = true;
+    fightMusic.volume = sfxVolume;
+  }
+  if (failMusic) {
+    failMusic.muted = true;
+    failMusic.volume = sfxVolume;
+  }
+  if (winMusic) {
+    winMusic.muted = true;
+    winMusic.volume = sfxVolume;
+  }
+  if (spikeMusic) {
+    spikeMusic.muted = true;
+    spikeMusic.volume = sfxVolume;
+  }
+  if (trapPlaceMusic) {
+    trapPlaceMusic.muted = true;
+    trapPlaceMusic.volume = sfxVolume;
+  }
+  if (wallPlaceMusic) {
+    wallPlaceMusic.muted = true;
+    wallPlaceMusic.volume = sfxVolume;
+  }
+  if (portalPlaceMusic) {
+    portalPlaceMusic.muted = true;
+    portalPlaceMusic.volume = sfxVolume;
+  }
+  if (goldPlaceMusic) {
+    goldPlaceMusic.muted = true;
+    goldPlaceMusic.volume = sfxVolume;
+  }
+  if (nazgulPlaceMusic) {
+    nazgulPlaceMusic.muted = true;
+    nazgulPlaceMusic.volume = sfxVolume;
+  }
+  if (urukhaiPlaceMusic) {
+    urukhaiPlaceMusic.muted = true;
+    urukhaiPlaceMusic.volume = sfxVolume;
+  }
+  if (goblinPlaceMusic) {
+    goblinPlaceMusic.muted = true;
+    goblinPlaceMusic.volume = sfxVolume;
+  }
+  if (secretVideo) secretVideo.volume = sfxVolume;
+  const unlockAudio = () => {
+    audioUnlocked = true;
+    if (editMusic) {
+      editMusic.muted = false;
+      editMusic.volume = musicVolume;
+      editMusic.play().catch(() => {});
+    }
+    if (waveMusic) {
+      waveMusic.muted = false;
+      waveMusic.volume = musicVolume;
+    }
+    if (fightMusic) {
+      fightMusic.muted = false;
+      fightMusic.volume = sfxVolume;
+    }
+    if (failMusic) {
+      failMusic.muted = false;
+      failMusic.volume = sfxVolume;
+    }
+    if (winMusic) {
+      winMusic.muted = false;
+      winMusic.volume = sfxVolume;
+    }
+    if (spikeMusic) {
+      spikeMusic.muted = false;
+      spikeMusic.volume = sfxVolume;
+    }
+    if (trapPlaceMusic) {
+      trapPlaceMusic.muted = false;
+      trapPlaceMusic.volume = sfxVolume;
+    }
+    if (wallPlaceMusic) {
+      wallPlaceMusic.muted = false;
+      wallPlaceMusic.volume = sfxVolume;
+    }
+    if (portalPlaceMusic) {
+      portalPlaceMusic.muted = false;
+      portalPlaceMusic.volume = sfxVolume;
+    }
+    if (goldPlaceMusic) {
+      goldPlaceMusic.muted = false;
+      goldPlaceMusic.volume = sfxVolume;
+    }
+    if (nazgulPlaceMusic) {
+      nazgulPlaceMusic.muted = false;
+      nazgulPlaceMusic.volume = sfxVolume;
+    }
+    if (urukhaiPlaceMusic) {
+      urukhaiPlaceMusic.muted = false;
+      urukhaiPlaceMusic.volume = sfxVolume;
+    }
+    if (goblinPlaceMusic) {
+      goblinPlaceMusic.muted = false;
+      goblinPlaceMusic.volume = sfxVolume;
+    }
+    if (secretVideo) secretVideo.volume = sfxVolume;
+    window.removeEventListener("pointerdown", unlockAudio);
+  };
+  window.addEventListener("pointerdown", unlockAudio, { once: true });
 
   const btn3d = document.getElementById("toggle3D");
   if (btn3d) {
@@ -652,26 +887,51 @@ async function updateStatusPanel() {
     budgetEl.textContent = String(data.budget);
     const empty = data.empty ? "Terminée" : "En cours";
     waveEl.textContent = `Niv ${data.level} (${data.waiting}) • ${empty}`;
-    heroEl.textContent = formatActors(data.heroes);
-    monsterEl.textContent = formatActors(data.monsters);
+    heroEl.innerHTML = formatActors(data.heroes, "hero");
+    monsterEl.innerHTML = formatActors(data.monsters, "monster");
+    state.lastHeroes = Array.isArray(data.heroes) ? data.heroes.slice() : [];
+    if (data.empty && editMusic) {
+      if (waveMusic && !waveMusic.paused) waveMusic.pause();
+      editMusic.play().catch(() => {});
+    }
     checkTreasureCaptured(data.heroes);
     renderHeroes(data.heroes, data.monsters);
     renderMonsters(data.monsters);
     updateDamageEffects(data.heroes, data.monsters);
+    detectTrapTriggers(data.heroes);
     checkHeroesDefeated(data.heroes);
   } catch (e) {
     budgetEl.textContent = "—";
     waveEl.textContent = "—";
-    heroEl.textContent = "—";
-    monsterEl.textContent = "—";
+    heroEl.innerHTML = formatActors([], "hero");
+    monsterEl.innerHTML = formatActors([], "monster");
   }
 }
 
-function formatActors(list) {
-  if (!Array.isArray(list) || list.length === 0) return "—";
+function formatActors(list, kind) {
+  if (!Array.isArray(list) || list.length === 0) {
+    return `<div class="roster-empty">—</div>`;
+  }
   return list
-    .map(actor => `${actor.type} [${actor.hp}hp] @ ${actor.x},${actor.y}`)
-    .join("\n");
+    .map(actor => {
+      const maxHp = kind === "hero"
+        ? (HERO_MAX_HP[actor.type] || 100)
+        : (MONSTER_STATS[actor.type]?.hp || 100);
+      const pct = Math.max(0, Math.min(100, Math.round((actor.hp / maxHp) * 100)));
+      return `
+        <div class="roster-item" data-type="${actor.type}">
+          <div class="roster-icon"></div>
+          <div class="roster-info">
+            <div class="roster-name">${actor.type}</div>
+            <div class="roster-hp">
+              <div class="roster-hp-fill" style="width:${pct}%"></div>
+            </div>
+          </div>
+          <div class="roster-meta">${actor.hp}hp</div>
+        </div>
+      `;
+    })
+    .join("");
 }
 
 function renderHeroes(heroes, monsters) {
@@ -688,6 +948,7 @@ function renderHeroes(heroes, monsters) {
 
   const heroList = Array.isArray(heroes) ? heroes : [];
   const displayHeroes = new Map();
+  let hasCombat = false;
 
   for (const hero of heroList) {
     const posKey = `${hero.x},${hero.y}`;
@@ -697,6 +958,7 @@ function renderHeroes(heroes, monsters) {
       if (prev) displayKey = `${prev.x},${prev.y}`;
       const combatCell = document.getElementById(`cell-${hero.x}-${hero.y}`);
       if (combatCell) combatCell.dataset.combat = "true";
+      hasCombat = true;
     }
     displayHeroes.set(displayKey, hero);
     lastHeroPositions.set(hero.type, { x: hero.x, y: hero.y });
@@ -717,6 +979,8 @@ function renderHeroes(heroes, monsters) {
     el.style.setProperty("--hp", `${pct}%`);
     container.appendChild(el);
   }
+
+  updateCombatState(hasCombat);
 }
 
 function renderMonsters(monsters) {
@@ -735,6 +999,105 @@ function renderMonsters(monsters) {
     el.style.setProperty("--hp", `${pct}%`);
     container.appendChild(el);
   }
+}
+
+function updateCombatState(active) {
+  if (active) {
+    if (combatVideoEnabled) playCombatVideo();
+    playFightMusic();
+  } else {
+    stopCombatVideo();
+    stopFightMusic();
+  }
+}
+
+function playCombatVideo() {
+  if (combatVideoActive) return;
+  const secretOverlay = document.getElementById("secretOverlay");
+  const secretVideo = document.getElementById("secretVideo");
+  if (!secretOverlay || !secretVideo) return;
+  combatVideoActive = true;
+  secretOverlay.classList.add("show");
+  secretOverlay.setAttribute("aria-hidden", "false");
+  secretVideo.currentTime = 0;
+  secretVideo.volume = sfxVolume;
+  secretVideo.muted = false;
+  secretVideo.play();
+}
+
+function stopCombatVideo() {
+  if (!combatVideoActive) return;
+  const secretOverlay = document.getElementById("secretOverlay");
+  const secretVideo = document.getElementById("secretVideo");
+  if (secretVideo) secretVideo.pause();
+  if (secretOverlay) {
+    secretOverlay.classList.remove("show");
+    secretOverlay.setAttribute("aria-hidden", "true");
+  }
+  combatVideoActive = false;
+}
+
+function playFightMusic() {
+  if (!fightMusic) return;
+  if (audioUnlocked) fightMusic.muted = false;
+  fightMusic.volume = sfxVolume;
+  if (fightMusic.paused) {
+    fightMusic.currentTime = 0;
+    fightMusic.play().catch(() => {});
+  }
+}
+
+function stopFightMusic() {
+  if (!fightMusic) return;
+  fightMusic.pause();
+  fightMusic.currentTime = 0;
+}
+
+function playPlaceSound(tileType) {
+  const soundMap = {
+    TrapTile: trapPlaceMusic,
+    WallTile: wallPlaceMusic,
+    EntryTile: portalPlaceMusic,
+    TreasureTile: goldPlaceMusic
+  };
+  const sound = soundMap[tileType];
+  if (!sound) return;
+  if (audioUnlocked) sound.muted = false;
+  sound.currentTime = 0;
+  sound.volume = sfxVolume;
+  sound.play().catch(() => {});
+}
+
+function playMonsterPlaceSound(monsterType) {
+  const soundMap = {
+    goblin: goblinPlaceMusic,
+    urukhai: urukhaiPlaceMusic,
+    nazgul: nazgulPlaceMusic
+  };
+  const sound = soundMap[monsterType];
+  if (!sound) return;
+  if (audioUnlocked) sound.muted = false;
+  sound.currentTime = 0;
+  sound.volume = sfxVolume;
+  sound.play().catch(() => {});
+}
+
+function applyAudioVolumes() {
+  if (editMusic) editMusic.volume = musicVolume;
+  if (waveMusic) waveMusic.volume = musicVolume;
+  const secretVideo = document.getElementById("secretVideo");
+  if (secretVideo) secretVideo.volume = sfxVolume;
+  if (fightMusic) fightMusic.volume = sfxVolume;
+  if (failMusic) failMusic.volume = sfxVolume;
+  if (winMusic) winMusic.volume = sfxVolume;
+  if (spikeMusic) spikeMusic.volume = sfxVolume;
+  if (trapPlaceMusic) trapPlaceMusic.volume = sfxVolume;
+  if (wallPlaceMusic) wallPlaceMusic.volume = sfxVolume;
+  if (portalPlaceMusic) portalPlaceMusic.volume = sfxVolume;
+  if (goldPlaceMusic) goldPlaceMusic.volume = sfxVolume;
+  if (nazgulPlaceMusic) nazgulPlaceMusic.volume = sfxVolume;
+  if (urukhaiPlaceMusic) urukhaiPlaceMusic.volume = sfxVolume;
+  if (goblinPlaceMusic) goblinPlaceMusic.volume = sfxVolume;
 }
 
 function updateDamageEffects(heroes, monsters) {
@@ -843,12 +1206,59 @@ function showEndgameOverlay(title, subtitle) {
   if (endgameShown) return;
   showOverlay("endgameOverlay", title, subtitle);
   endgameShown = true;
+  playFailSound();
+  if (waveMusic) waveMusic.pause();
+  stopFightMusic();
+  if (editMusic) editMusic.play().catch(() => {});
 }
 
 function showVictoryOverlay(title, subtitle) {
   if (victoryShown) return;
   showOverlay("victoryOverlay", title, subtitle);
   victoryShown = true;
+  playWinSound();
+  if (waveMusic) waveMusic.pause();
+  stopFightMusic();
+  if (editMusic) editMusic.play().catch(() => {});
+}
+
+function playFailSound() {
+  if (!failMusic) return;
+  if (audioUnlocked) failMusic.muted = false;
+  failMusic.currentTime = 0;
+  failMusic.volume = sfxVolume;
+  failMusic.play().catch(() => {});
+}
+
+function playWinSound() {
+  if (!winMusic) return;
+  if (audioUnlocked) winMusic.muted = false;
+  winMusic.currentTime = 0;
+  winMusic.volume = sfxVolume;
+  winMusic.play().catch(() => {});
+}
+
+function playSpikeSound() {
+  if (!spikeMusic) return;
+  if (audioUnlocked) spikeMusic.muted = false;
+  spikeMusic.currentTime = 0;
+  spikeMusic.volume = sfxVolume;
+  spikeMusic.play().catch(() => {});
+}
+
+function detectTrapTriggers(heroes) {
+  if (!Array.isArray(heroes) || heroes.length === 0) return;
+  const prevRows = state.prevRows || [];
+  const rows = state.dungeon.rows || [];
+  for (const hero of heroes) {
+    const prevRow = prevRows[hero.y];
+    const row = rows[hero.y];
+    if (!prevRow || !row) continue;
+    if ((prevRow[hero.x] === "X" || prevRow[hero.x] === "^") && row[hero.x] !== prevRow[hero.x]) {
+      playSpikeSound();
+      break;
+    }
+  }
 }
 
 function showOverlay(id, title, subtitle) {
