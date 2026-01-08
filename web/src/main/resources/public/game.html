@@ -27,12 +27,20 @@
     <div class="endgame-text">TRÉSOR PILLÉ</div>
     <div class="endgame-sub">Les héros ont atteint la relique</div>
   </div>
-  <div id="victoryOverlay" class="endgame-overlay victory" aria-live="polite">
-    <div class="endgame-text">VICTOIRE</div>
-    <div class="endgame-sub">Tous les héros sont tombés</div>
-  </div>
+    <div id="victoryOverlay" class="endgame-overlay victory" aria-live="polite">
+      <div class="endgame-text">VICTOIRE</div>
+      <div class="endgame-sub">Tous les héros sont tombés</div>
+    </div>
 
-  <div class="layout">
+    <div id="doorOverlay" class="door-overlay" aria-hidden="true">
+      <div class="door-frame">
+        <div class="door-panel left"></div>
+        <div class="door-panel right"></div>
+        <div class="door-glow"></div>
+      </div>
+    </div>
+
+    <div class="layout">
     
     <header class="hud-top">
       <div class="brand-container">
@@ -68,6 +76,16 @@
           <div class="stat-item">
             <span class="stat-label">Vague</span>
             <span id="waveStatus" class="stat-value val-blue">—</span>
+          </div>
+          <div class="stat-separator"></div>
+          <div class="stat-item">
+            <span class="stat-label">Score vague</span>
+            <span id="waveScore" class="stat-value val-red">—</span>
+          </div>
+          <div class="stat-separator"></div>
+          <div class="stat-item">
+            <span class="stat-label">Score total</span>
+            <span id="totalScore" class="stat-value val-green">—</span>
           </div>
         </div>
       </div>
@@ -119,15 +137,15 @@
             <div class="tile-preview wall"></div>
             <div class="tile-info">
               <span class="tile-name">Mur</span>
-              <span class="tile-cost">2</span>
+              <span class="tile-cost">4</span>
             </div>
           </button>
           <button class="btn-tile" data-tile="TrapTile" title="Piège">
             <div class="tile-preview trap"></div>
             <div class="tile-info">
               <span class="tile-name">Piège</span>
-              <span class="tile-cost">5</span>
-              <span class="tile-stat">Dégâts 10</span>
+              <span class="tile-cost">15</span>
+              <span class="tile-stat">Dégâts 14</span>
             </div>
           </button>
           <button class="btn-tile" data-tile="EntryTile" title="Entrée / Portail">
@@ -141,7 +159,14 @@
             <div class="tile-preview treasure"></div>
             <div class="tile-info">
               <span class="tile-name">Trésor</span>
-              <span class="tile-cost">5</span>
+              <span class="tile-cost">20</span>
+            </div>
+          </button>
+          <button id="expandDungeon" class="btn-tile expand" title="Agrandir le donjon">
+            <div class="tile-preview expand">+</div>
+            <div class="tile-info">
+              <span class="tile-name">Extension</span>
+              <span class="tile-cost">120g</span>
             </div>
           </button>
           <div class="monster-wrapper">
@@ -166,6 +191,17 @@
         </div>
       </div>
 
+      <div class="control-group save-controls">
+        <div class="save-row">
+          <input id="saveName" class="save-input" type="text" placeholder="Nom de sauvegarde">
+          <button id="saveGame" class="btn-action secondary">Sauvegarder</button>
+        </div>
+        <div class="save-row">
+          <select id="saveList" class="save-select"></select>
+          <button id="loadGame" class="btn-action secondary">Charger</button>
+        </div>
+      </div>
+
       <div class="control-group game-actions">
         <button id="waveStart" class="btn-action primary">
           ▶ Lancer la vague
@@ -173,6 +209,12 @@
         <button id="waveNext" class="btn-action secondary">
           ➜ Tour suivant
         </button>
+        <button id="waveAbort" class="btn-action secondary">
+          ✕ Abandonner
+        </button>
+        <select id="heroStrategy" class="btn-action secondary" title="Stratégie des héros">
+          <option value="bfs">BFS</option>
+        </select>
         <button id="waveAuto" class="btn-action toggle">
           Auto: OFF
         </button>

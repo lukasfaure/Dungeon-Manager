@@ -13,16 +13,17 @@ import fr.communautedelanneau.dungeon.core.persistence.dto.DungeonJsonPersistenc
 public final class GameFacade {
 
     private static GameFacade instance;
+    private static final double SCORE_BONUS_MULTIPLIER = 0.1;
     private Dungeon dungeon;
     private DungeonEditorService editor;
-    private final WaveEditorService waveEditor;
+    private WaveEditorService waveEditor;
     private final DungeonJsonPersistence persistence = new DungeonJsonPersistence();
 
 
 
     private GameFacade() {
         this.dungeon = Dungeon.createDefault();
-        this.editor = new DungeonEditorService(dungeon, new BudgetManager(1000));
+        this.editor = new DungeonEditorService(dungeon, new BudgetManager(600));
         this.waveEditor = new WaveEditorService(dungeon);
     }
 
@@ -46,7 +47,7 @@ public final class GameFacade {
     }
 
     public void reset() {
-        editor.resetDungeon();
+        editor.resetAll();
         waveEditor.reset();
         phase = GamePhase.EDITING;
     }
@@ -104,18 +105,43 @@ public final class GameFacade {
         return new EditResult("Vague lancée.", true);
     }
 
+    public EditResult setHeroStrategy(String name) {
+        if (!canEdit()) {
+            return new EditResult("Impossible de changer la stratégie pendant une vague.", false);
+        }
+        return waveEditor.setStrategy(name);
+    }
+
 
 
     public void nextTurn() {
         if (phase != GamePhase.WAVE_RUNNING) return;
-
+        boolean wasRunning = waveEditor.isWaveRunning();
         waveEditor.playNextTurn();
         waveEditor.checkAndProgress();
+        boolean runningNow = waveEditor.isWaveRunning();
 
         // Si la vague est finie -> retour en édition
-        if (!waveEditor.isWaveRunning()) {
+        if (wasRunning && !runningNow) {
+            var summary = waveEditor.getScoreHistory().getLastSummary();
+            if (summary != null) {
+                int score = summary.score();
+                int bonus = (int)Math.round(Math.max(0, score) * SCORE_BONUS_MULTIPLIER);
+                if (bonus > 0) {
+                    editor.budgetManager().refund(bonus);
+                }
+            }
             phase = GamePhase.EDITING;
         }
+    }
+
+    public EditResult abortWave() {
+        if (phase != GamePhase.WAVE_RUNNING) {
+            return new EditResult("Aucune vague en cours.", false);
+        }
+        waveEditor.abortWave();
+        phase = GamePhase.EDITING;
+        return new EditResult("Vague abandonnée.", true);
     }
     // Visible pour les tests
 
@@ -162,6 +188,8 @@ public final class GameFacade {
         try {
             this.editor = persistence.load(saveName);
             this.dungeon = editor.dungeon();
+            this.waveEditor = new WaveEditorService(this.dungeon);
+            this.phase = GamePhase.EDITING;
             System.out.println("✅ Partie chargée : " + saveName);
         } catch (IOException e) {
             System.err.println("❌ Erreur de lecture : " + e.getMessage());

@@ -7,7 +7,7 @@ public class TreasureTile implements Tile {
     private final int cost;
 
     public TreasureTile() {
-        this.cost = 5;
+        this.cost = 20;
     }
 
     @Override

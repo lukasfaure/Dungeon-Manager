@@ -3,10 +3,12 @@ package fr.communautedelanneau.dungeon.core.score;
 public final class ScoreService {
 
     public int computeScore(WaveResult r) {
-        int score = 0;
-        score += 100 * r.heroesKilled();
-        score += r.explorationPoints();
-        if (r.treasureReached()) score -= 1000;
-        return score;
+        int base = 0;
+        base += 100 * r.heroesKilled();
+        base += r.explorationPoints();
+        if (r.treasureReached()) {
+            return Math.max(0, base / 10);
+        }
+        return base;
     }
 }

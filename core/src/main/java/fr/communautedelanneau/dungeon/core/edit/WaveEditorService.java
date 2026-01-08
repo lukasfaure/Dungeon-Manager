@@ -6,6 +6,7 @@ import java.util.List;
 
 import fr.communautedelanneau.dungeon.core.ai.BfsStrategy;
 import fr.communautedelanneau.dungeon.core.ai.HeroAiService;
+import fr.communautedelanneau.dungeon.core.ai.MoveStrategy;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
 import fr.communautedelanneau.dungeon.core.model.Position;
 import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
@@ -21,12 +22,13 @@ import fr.communautedelanneau.dungeon.core.score.WaveResult;
 import fr.communautedelanneau.dungeon.core.score.WaveSummary;
 
 public class WaveEditorService {
-    private final Dungeon dungeon;
-    private final WaveManager waveManager;
+    private Dungeon dungeon;
+    private WaveManager waveManager;
     private final CombatManager combatManager;
     private final MoveManager moveManager;
-    private final HeroAiService aiService;
+    private HeroAiService aiService;
     private int currentLevel;
+    private String strategyName = "bfs";
 
     private final ScoreService scoreService = new ScoreService();
     private final ScoreHistory scoreHistory = new ScoreHistory();
@@ -46,6 +48,31 @@ public class WaveEditorService {
      * Niveau 1 -> 3 héros (Aragorn, Gimli, Gandalf)
      * Niveau 2 -> 6 héros (2 x chaque), etc.
      */
+    public void setDungeon(Dungeon dungeon) {
+        this.dungeon = dungeon;
+    }
+
+    public EditResult setStrategy(String name) {
+        if (name == null) return new EditResult("Stratégie invalide.", false);
+        String normalized = name.trim().toLowerCase();
+        MoveStrategy strategy;
+        switch (normalized) {
+            case "bfs":
+                strategy = new BfsStrategy();
+                break;
+            default:
+                return new EditResult("Stratégie inconnue.", false);
+        }
+        this.aiService = new HeroAiService(dungeon, moveManager, strategy);
+        this.waveManager = new WaveManager(dungeon, aiService, combatManager);
+        this.strategyName = normalized;
+        return new EditResult("Stratégie changée: " + normalized.toUpperCase(), true);
+    }
+
+    public String getStrategyName() {
+        return strategyName;
+    }
+
     public void prepareLevelWave(int level) {
         if (level <= 0) {
             System.out.println("ERREUR : Le niveau doit être supérieur à 0.");
@@ -175,6 +202,11 @@ public class WaveEditorService {
         waveManager.reset();
         currentLevel = 1;
     }
+
+    public void abortWave() {
+        currentWave.clear();
+        waveManager.reset();
+    }
     public boolean isWaveRunning() {
         // vague "en cours" s'il reste des héros à jouer OU des héros actifs sur la grille
         return !(waveManager.isWaveEmpty() || waveManager.checkTreasureReached());
@@ -184,6 +216,11 @@ public class WaveEditorService {
     public WaveManager getWaveManager() { return waveManager; }
     public CombatManager getCombatManager() { return combatManager; }
     public int getCurrentLevel() { return currentLevel - 1; }
+
+    public void setCurrentLevel(int level) {
+        if (level < 0) level = 0;
+        this.currentLevel = level + 1;
+    }
     public ScoreHistory getScoreHistory() {return 
         this.scoreHistory;
         }

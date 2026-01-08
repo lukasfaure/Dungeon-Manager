@@ -123,7 +123,7 @@ public class WaveManager {
             }
             //condition de victoire
             if (checkTreasureReached()) {
-                lastEvent = "VICTOIRE ! Le trésor a été atteint";
+                lastEvent = "DEFAITE ! Le trésor a été atteint";
                 tresor=true;
                 System.out.println(lastEvent);
                 waitingQueue.clear(); 
@@ -151,5 +151,9 @@ public class WaveManager {
         explorationPoints = 0;
         tresor=false;
 
+    }
+
+    public boolean treasureReached() {
+        return tresor;
     }
 }

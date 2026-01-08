@@ -5,6 +5,9 @@ const state = {
   dungeon: { width: 0, height: 0, rows: [] },
   prevRows: [],
   lastHeroes: [],
+  canEdit: true,
+  waveEmpty: true,
+  treasureReached: false,
   actionsSinceSync: 0,
   syncEvery: 25
 };
@@ -47,15 +50,16 @@ let goldPlaceMusic = null;
 let nazgulPlaceMusic = null;
 let urukhaiPlaceMusic = null;
 let goblinPlaceMusic = null;
+let lastEditLockToastAt = 0;
 const AUTO_SPEEDS = [1200, 800, 500];
 const AUTO_SPEED_LABELS = ["x0.5", "x1", "x2"];
 let autoSpeedIndex = 1;
 let autoWaveInterval = AUTO_SPEEDS[autoSpeedIndex];
-const HERO_MAX_HP = { aragorn: 100, gandalf: 150, gimli: 200 };
+const HERO_MAX_HP = { aragorn: 120, gandalf: 90, gimli: 170 };
 const MONSTER_STATS = {
-  goblin: { hp: 30, atk: 10, range: 1, cost: 5 },
-  urukhai: { hp: 80, atk: 25, range: 1, cost: 20 },
-  nazgul: { hp: 150, atk: 40, range: 3, cost: 50 }
+  goblin: { hp: 45, atk: 12, range: 1, cost: 15 },
+  urukhai: { hp: 120, atk: 28, range: 1, cost: 40 },
+  nazgul: { hp: 140, atk: 35, range: 2, cost: 70 }
 };
 
 function showToast(message, type = "info") {
@@ -168,6 +172,8 @@ async function loadDungeon() {
     const res = await fetch("/api/dungeon");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    const prevWidth = state.dungeon.width;
+    const prevHeight = state.dungeon.height;
     state.prevRows = state.dungeon.rows.slice();
     state.dungeon.width = data.width;
     state.dungeon.height = data.height;
@@ -175,7 +181,8 @@ async function loadDungeon() {
     state.dungeon.entry = data.entry || null;
     state.dungeon.treasure = data.treasure || null;
     const grid = document.getElementById("grid");
-    if (grid && grid.children.length === 0) {
+    const sizeChanged = prevWidth !== data.width || prevHeight !== data.height;
+    if (grid && (grid.children.length === 0 || sizeChanged)) {
       buildInitialGrid(data);
     } else {
       updateGridContent(data);
@@ -332,6 +339,10 @@ async function refreshNow() {
 
 async function sendAction(x, y, isDelete = false) {
   if (gamePaused) return;
+  if (!state.canEdit) {
+    showEditLocked();
+    return;
+  }
   if (!isDelete && state.selectedTile === "Monster") {
     await sendMonster(x, y);
     return;
@@ -383,6 +394,10 @@ async function sendAction(x, y, isDelete = false) {
 
 async function sendMonster(x, y) {
   if (gamePaused) return;
+  if (!state.canEdit) {
+    showEditLocked();
+    return;
+  }
   const monsterType = document.getElementById("monsterType")?.value || "goblin";
   try {
     const res = await fetch("/api/monsters", {
@@ -458,7 +473,10 @@ function bindEvents() {
   document.getElementById("modeRemove")?.addEventListener("click", () => setMode("remove"));
 
   document.querySelectorAll(".btn-tile").forEach(btn => {
-    btn.addEventListener("click", () => setSelectedTile(btn.dataset.tile));
+    btn.addEventListener("click", () => {
+      if (!btn.dataset.tile) return;
+      setSelectedTile(btn.dataset.tile);
+    });
   });
   document.getElementById("monsterType")?.addEventListener("change", updateMonsterStatsUI);
 
@@ -512,8 +530,97 @@ function bindEvents() {
     snapZoom();
   });
 
+  document.getElementById("expandDungeon")?.addEventListener("click", async () => {
+    try {
+      const res = await fetch("/api/dungeon/expand", { method: "POST" });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Action impossible", "error");
+        return;
+      }
+      showToast(result.message, "success");
+      await loadDungeon();
+    } catch (e) {
+      showToast("Erreur réseau", "error");
+      console.error(e);
+    }
+  });
+
+  document.getElementById("saveGame")?.addEventListener("click", async () => {
+    const input = document.getElementById("saveName");
+    const name = input?.value.trim() || "";
+    if (!name) {
+      showToast("Nom de sauvegarde requis", "error");
+      return;
+    }
+    try {
+      const res = await fetch("/api/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name })
+      });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Sauvegarde impossible", "error");
+        return;
+      }
+      showToast(result.message || "Sauvegarde créée", "success");
+      await loadSaveList();
+    } catch (e) {
+      showToast("Erreur réseau", "error");
+      console.error(e);
+    }
+  });
+
+  document.getElementById("loadGame")?.addEventListener("click", async () => {
+    const input = document.getElementById("saveName");
+    const list = document.getElementById("saveList");
+    const name = list?.value || input?.value.trim() || "";
+    if (!state.canEdit) {
+      showToast("Impossible de charger pendant une vague", "error");
+      return;
+    }
+    if (!name) {
+      showToast("Nom de sauvegarde requis", "error");
+      return;
+    }
+    try {
+      const res = await fetch("/api/load", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name })
+      });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Chargement impossible", "error");
+        return;
+      }
+      showToast(result.message || "Sauvegarde chargée", "success");
+      heroesEverPresent = false;
+      lastHpMap = new Map();
+      lastHeroPositions = new Map();
+      hideOverlays();
+      victoryShown = false;
+      endgameShown = false;
+      gamePaused = false;
+      stopCombatVideo();
+      playDoorAnimation();
+      await loadDungeon();
+      await loadSaveList();
+    } catch (e) {
+      showToast("Erreur réseau", "error");
+      console.error(e);
+    }
+  });
+
   document.getElementById("waveStart")?.addEventListener("click", async () => {
     try {
+      const res = await fetch("/api/wave/start", { method: "POST" });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Action impossible", "error");
+        return;
+      }
       if (waveMusic) {
         if (editMusic) editMusic.pause();
         waveMusic.currentTime = 0;
@@ -523,16 +630,12 @@ function bindEvents() {
           if (editMusic) editMusic.play().catch(() => {});
         };
       }
-      const res = await fetch("/api/wave/start", { method: "POST" });
-      const result = await res.json();
-      if (!result.success) {
-        showToast(result.message || "Action impossible", "error");
-        return;
-      }
       victoryShown = false;
+      endgameShown = false;
       heroesEverPresent = false;
       lastHpMap = new Map();
       lastHeroPositions = new Map();
+      state.waveEmpty = false;
       showWaveBanner("Vague lancée");
       showToast(result.message, "success");
       await loadDungeon();
@@ -547,12 +650,53 @@ function bindEvents() {
     await triggerWaveNext(false);
   });
 
+  document.getElementById("waveAbort")?.addEventListener("click", async () => {
+    try {
+      const res = await fetch("/api/wave/abort", { method: "POST" });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Action impossible", "error");
+        return;
+      }
+      showToast(result.message, "success");
+      stopCombatVideo();
+      stopFightMusic();
+      if (waveMusic) waveMusic.pause();
+      if (editMusic) editMusic.play().catch(() => {});
+      await loadDungeon();
+    } catch (e) {
+      showToast("Erreur réseau", "error");
+      console.error(e);
+    }
+  });
+
   document.getElementById("waveAuto")?.addEventListener("click", () => {
     setAutoWave(autoWaveTimer === 0);
   });
 
   document.getElementById("waveSpeed")?.addEventListener("click", () => {
     setAutoWaveSpeed((autoSpeedIndex + 1) % AUTO_SPEEDS.length);
+  });
+
+  document.getElementById("heroStrategy")?.addEventListener("change", async (e) => {
+    const value = e.target.value;
+    try {
+      const res = await fetch("/api/strategy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: value })
+      });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Action impossible", "error");
+        await loadStrategy();
+        return;
+      }
+      showToast(result.message, "success");
+    } catch (err) {
+      showToast("Erreur réseau", "error");
+      console.error(err);
+    }
   });
 
   document.getElementById("endgameOverlay")?.addEventListener("click", () => hideOverlays());
@@ -852,6 +996,10 @@ function startPainting(cell, pointerId) {
 
 function handleCellAction(cell, mode) {
   if (gamePaused) return;
+  if (!state.canEdit) {
+    showEditLocked();
+    return;
+  }
   const id = cell.id || `${cell.dataset.x}-${cell.dataset.y}`;
   if (id === lastPaintedId) return;
   lastPaintedId = id;
@@ -865,6 +1013,8 @@ function handleCellAction(cell, mode) {
 window.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   loadDungeon();
+  loadSaveList();
+  loadStrategy();
   snapZoom();
   setAutoWaveSpeed(autoSpeedIndex);
   updateMonsterStatsUI();
@@ -879,6 +1029,8 @@ async function updateStatusPanel() {
   const waveEl = document.getElementById("waveStatus");
   const heroEl = document.getElementById("heroList");
   const monsterEl = document.getElementById("monsterList");
+  const waveScoreEl = document.getElementById("waveScore");
+  const totalScoreEl = document.getElementById("totalScore");
   if (!budgetEl || !waveEl || !heroEl || !monsterEl) return;
   try {
     const res = await fetch("/api/status");
@@ -889,6 +1041,20 @@ async function updateStatusPanel() {
     waveEl.textContent = `Niv ${data.level} (${data.waiting}) • ${empty}`;
     heroEl.innerHTML = formatActors(data.heroes, "hero");
     monsterEl.innerHTML = formatActors(data.monsters, "monster");
+    state.treasureReached = !!data.treasureReached;
+    if (state.treasureReached && !endgameShown) {
+      showEndgameOverlay("TRÉSOR PILLÉ", "Les héros ont atteint la relique");
+    }
+    if (waveScoreEl) waveScoreEl.textContent = String(data.lastScore ?? 0);
+    if (totalScoreEl) totalScoreEl.textContent = String(data.totalScore ?? 0);
+    updateEditLockState(data.editing !== false);
+    if (state.waveEmpty === false && data.empty === true) {
+      const lastScore = Number.isFinite(data.lastScore) ? data.lastScore : 0;
+      const totalScore = Number.isFinite(data.totalScore) ? data.totalScore : lastScore;
+      showWaveBanner(`Score vague: ${lastScore} • Total: ${totalScore}`);
+      showToast(`Score de vague: ${lastScore}`, "success");
+    }
+    state.waveEmpty = !!data.empty;
     state.lastHeroes = Array.isArray(data.heroes) ? data.heroes.slice() : [];
     if (data.empty && editMusic) {
       if (waveMusic && !waveMusic.paused) waveMusic.pause();
@@ -905,6 +1071,89 @@ async function updateStatusPanel() {
     waveEl.textContent = "—";
     heroEl.innerHTML = formatActors([], "hero");
     monsterEl.innerHTML = formatActors([], "monster");
+    if (waveScoreEl) waveScoreEl.textContent = "—";
+    if (totalScoreEl) totalScoreEl.textContent = "—";
+  }
+}
+
+async function loadSaveList() {
+  const list = document.getElementById("saveList");
+  if (!list) return;
+  try {
+    const res = await fetch("/api/saves");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const saves = await res.json();
+    list.innerHTML = "";
+    if (Array.isArray(saves) && saves.length > 0) {
+      for (const name of saves) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        list.appendChild(opt);
+      }
+    } else {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "Aucune sauvegarde";
+      list.appendChild(opt);
+    }
+  } catch (e) {
+    list.innerHTML = "";
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "Erreur de chargement";
+    list.appendChild(opt);
+  }
+}
+
+function updateEditLockState(canEdit) {
+  state.canEdit = !!canEdit;
+  document.body.classList.toggle("editing-locked", !state.canEdit);
+  const controls = document.querySelectorAll(
+    ".btn-tile, #modePlace, #modeRemove, #monsterType, #monsterPreview, #expandDungeon"
+  );
+  controls.forEach(el => {
+    if ("disabled" in el) el.disabled = !state.canEdit;
+  });
+  const waveAbort = document.getElementById("waveAbort");
+  if (waveAbort) waveAbort.disabled = state.canEdit;
+  const strategySelect = document.getElementById("heroStrategy");
+  if (strategySelect) strategySelect.disabled = !state.canEdit;
+  if (state.canEdit && autoWaveTimer) {
+    setAutoWave(false);
+  }
+}
+
+function showEditLocked() {
+  const now = Date.now();
+  if (now - lastEditLockToastAt < 1200) return;
+  lastEditLockToastAt = now;
+  showToast("Impossible de modifier pendant une vague", "error");
+}
+
+function playDoorAnimation() {
+  const overlay = document.getElementById("doorOverlay");
+  if (!overlay) return;
+  overlay.classList.add("open");
+  overlay.setAttribute("aria-hidden", "false");
+  window.setTimeout(() => {
+    overlay.classList.remove("open");
+    overlay.setAttribute("aria-hidden", "true");
+  }, 1800);
+}
+
+async function loadStrategy() {
+  const select = document.getElementById("heroStrategy");
+  if (!select) return;
+  try {
+    const res = await fetch("/api/strategy");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (data && data.name) {
+      select.value = data.name;
+    }
+  } catch (e) {
+    console.error(e);
   }
 }
 
@@ -1145,6 +1394,7 @@ function updateMonsterStatsUI() {
 
 function checkHeroesDefeated(heroes) {
   if (endgameShown || victoryShown) return;
+  if (state.treasureReached) return;
   if (Array.isArray(heroes) && heroes.length > 0) heroesEverPresent = true;
   if (heroesEverPresent && Array.isArray(heroes) && heroes.length === 0) {
     showVictoryOverlay("VICTOIRE", "Tous les héros sont tombés");
@@ -1191,8 +1441,13 @@ async function triggerWaveNext(silent) {
       if (!silent) showToast(result.message || "Action impossible", "error");
       return;
     }
-    if (result.message && result.message.includes("VICTOIRE")) {
-      showEndgameOverlay("TRÉSOR PILLÉ", "Les héros ont atteint la relique");
+    if (result.message) {
+      const upper = result.message.toUpperCase();
+      if (upper.includes("TRESOR") || upper.includes("TRÉSOR") || upper.includes("PILL")) {
+        showEndgameOverlay("TRÉSOR PILLÉ", "Les héros ont atteint la relique");
+      } else if ((upper.includes("HERO") || upper.includes("HÉRO")) && upper.includes("TOMB")) {
+        showVictoryOverlay("VICTOIRE", "Tous les héros sont tombés");
+      }
     }
     if (!silent) showToast(result.message, "info");
     await loadDungeon();

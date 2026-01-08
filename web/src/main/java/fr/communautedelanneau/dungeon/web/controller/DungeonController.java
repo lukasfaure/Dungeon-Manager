@@ -1,7 +1,11 @@
 package fr.communautedelanneau.dungeon.web.controller;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import com.google.gson.Gson;
 
@@ -18,7 +22,9 @@ import fr.communautedelanneau.dungeon.web.dto.BudgetDto;
 import fr.communautedelanneau.dungeon.web.dto.DungeonDtoMapper;
 import fr.communautedelanneau.dungeon.web.dto.EditResultDto;
 import fr.communautedelanneau.dungeon.web.dto.MonsterRequest;
+import fr.communautedelanneau.dungeon.web.dto.SaveRequest;
 import fr.communautedelanneau.dungeon.web.dto.StatusDto;
+import fr.communautedelanneau.dungeon.web.dto.StrategyRequest;
 import fr.communautedelanneau.dungeon.web.dto.TileEditRequest;
 import fr.communautedelanneau.dungeon.web.dto.WaveStatusDto;
 import static spark.Spark.delete;
@@ -75,7 +81,7 @@ public final class DungeonController {
                 var tileId = WebTileAdapter.toCoreTileId(body.tile());
 
                 // Core attendu : place(String tileId, Position pos)
-                EditResult result = facade.editor().place(tileId, pos);
+                EditResult result = facade.place(tileId, pos);
 
                 if (result.success) {
                     return gson.toJson(EditResultDto.ok(result.message));
@@ -92,6 +98,17 @@ public final class DungeonController {
             }
         });
 
+        post("/api/dungeon/expand", (req, res) -> {
+            res.type("application/json");
+            var facade = GameFacade.getInstance();
+            EditResult result = facade.upgradeSize();
+            if (result.success) {
+                return gson.toJson(EditResultDto.ok(result.message));
+            }
+            res.status(400);
+            return gson.toJson(EditResultDto.ko("EDIT_FAILED", result.message));
+        });
+
         post("/api/monsters", (req, res) -> {
             res.type("application/json");
 
@@ -105,7 +122,7 @@ public final class DungeonController {
                 var facade = GameFacade.getInstance();
                 var pos = new Position(body.x(), body.y());
 
-                EditResult result = facade.editor().placeMonster(pos, body.monsterType());
+                EditResult result = facade.addMonster(pos, body.monsterType());
 
                 if (result.success) {
                     return gson.toJson(EditResultDto.ok(result.message));
@@ -140,7 +157,7 @@ public final class DungeonController {
                 var facade = GameFacade.getInstance();
 
                
-                EditResult result = facade.editor().remove(new Position(x, y));
+                EditResult result = facade.remove(new Position(x, y));
 
 
                 if (result.success) {
@@ -196,31 +213,160 @@ public final class DungeonController {
 
             var waveEditor = facade.waveEditor();
             var manager = waveEditor.getWaveManager();
+            var history = waveEditor.getScoreHistory();
+            var lastSummary = history.getLastSummary();
+            int lastScore = lastSummary != null ? lastSummary.score() : 0;
+            int totalScore = history.getTotalScore();
+            if (lastScore < 0) lastScore = 0;
+            if (totalScore < 0) totalScore = 0;
+            boolean treasureReached = manager.treasureReached();
+            if (manager.isWaveEmpty() && lastSummary != null) {
+                treasureReached = lastSummary.result().treasureReached();
+            }
 
             return gson.toJson(new StatusDto(
                 facade.editor().budgetManager().remaining(),
                 waveEditor.getCurrentLevel(),
                 manager.getWaitingQueueSize(),
                 manager.isWaveEmpty(),
+                facade.canEdit(),
+                treasureReached,
                 heroes,
-                monsters
+                monsters,
+                lastScore,
+                totalScore
             ));
+        });
+
+        get("/api/strategy", (req, res) -> {
+            res.type("application/json");
+            String name = GameFacade.getInstance().waveEditor().getStrategyName();
+            return gson.toJson(new StrategyRequest(name));
+        });
+
+        post("/api/strategy", (req, res) -> {
+            res.type("application/json");
+            StrategyRequest body = gson.fromJson(req.body(), StrategyRequest.class);
+            if (body == null || body.name() == null || body.name().trim().isEmpty()) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("BAD_REQUEST", "Stratégie manquante"));
+            }
+            EditResult result = GameFacade.getInstance().setHeroStrategy(body.name());
+            if (!result.success) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("STRATEGY_FAILED", result.message));
+            }
+            return gson.toJson(EditResultDto.ok(result.message));
         });
 
         post("/api/wave/start", (req, res) -> {
             res.type("application/json");
-            GameFacade.getInstance().waveEditor().startNewWave();
-            return gson.toJson(EditResultDto.ok("Vague démarrée"));
+            EditResult result = GameFacade.getInstance().startWave();
+            if (!result.success) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("WAVE_START_FAILED", result.message));
+            }
+            return gson.toJson(EditResultDto.ok(result.message));
+        });
+
+        post("/api/wave/abort", (req, res) -> {
+            res.type("application/json");
+            EditResult result = GameFacade.getInstance().abortWave();
+            if (!result.success) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("WAVE_ABORT_FAILED", result.message));
+            }
+            return gson.toJson(EditResultDto.ok(result.message));
         });
 
         post("/api/wave/next", (req, res) -> {
             res.type("application/json");
-            var waveEditor = GameFacade.getInstance().waveEditor();
-            waveEditor.playNextTurn();
+            var facade = GameFacade.getInstance();
+            if (facade.canEdit()) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("NO_WAVE", "Aucune vague en cours."));
+            }
+            var waveEditor = facade.waveEditor();
+            facade.nextTurn();
             String event = waveEditor.consumeLastEvent();
             int waiting = waveEditor.getWaveManager().getWaitingQueueSize();
             String msg = event != null ? event : "Tour simulé. Héros en attente : " + waiting;
             return gson.toJson(EditResultDto.ok(msg));
+        });
+
+        get("/api/saves", (req, res) -> {
+            res.type("application/json");
+            Path dir = Path.of("core", "saves");
+            if (!Files.exists(dir)) {
+                return gson.toJson(new ArrayList<>());
+            }
+            try (var stream = Files.list(dir)) {
+                List<String> saves = stream
+                    .filter(path -> path.getFileName().toString().endsWith(".json"))
+                    .map(path -> path.getFileName().toString().replaceFirst("\\.json$", ""))
+                    .sorted(Comparator.naturalOrder())
+                    .collect(Collectors.toList());
+                return gson.toJson(saves);
+            } catch (Exception e) {
+                res.status(500);
+                return gson.toJson(EditResultDto.ko("INTERNAL_ERROR", "Erreur serveur"));
+            }
+        });
+
+        post("/api/save", (req, res) -> {
+            res.type("application/json");
+            SaveRequest body = gson.fromJson(req.body(), SaveRequest.class);
+            if (body == null || body.name() == null || body.name().trim().isEmpty()) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("BAD_REQUEST", "Nom de sauvegarde manquant"));
+            }
+            String name = body.name().trim();
+            if (name.endsWith(".json")) {
+                name = name.substring(0, name.length() - 5);
+            }
+            if (name.contains("/") || name.contains("\\")) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("BAD_REQUEST", "Nom de sauvegarde invalide"));
+            }
+            Path target = Path.of("core", "saves", name + ".json");
+            if (Files.exists(target)) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("SAVE_EXISTS", "Une sauvegarde existe déjà"));
+            }
+            GameFacade.getInstance().saveGame(name);
+            if (!Files.exists(target)) {
+                res.status(500);
+                return gson.toJson(EditResultDto.ko("SAVE_FAILED", "Sauvegarde impossible"));
+            }
+            return gson.toJson(EditResultDto.ok("Sauvegarde créée"));
+        });
+
+        post("/api/load", (req, res) -> {
+            res.type("application/json");
+            if (!GameFacade.getInstance().canEdit()) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("WAVE_RUNNING", "Impossible de charger pendant une vague."));
+            }
+            SaveRequest body = gson.fromJson(req.body(), SaveRequest.class);
+            if (body == null || body.name() == null || body.name().trim().isEmpty()) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("BAD_REQUEST", "Nom de sauvegarde manquant"));
+            }
+            String name = body.name().trim();
+            if (name.endsWith(".json")) {
+                name = name.substring(0, name.length() - 5);
+            }
+            if (name.contains("/") || name.contains("\\")) {
+                res.status(400);
+                return gson.toJson(EditResultDto.ko("BAD_REQUEST", "Nom de sauvegarde invalide"));
+            }
+            Path target = Path.of("core", "saves", name + ".json");
+            if (!Files.exists(target)) {
+                res.status(404);
+                return gson.toJson(EditResultDto.ko("SAVE_NOT_FOUND", "Sauvegarde introuvable"));
+            }
+            GameFacade.getInstance().loadGame(name);
+            return gson.toJson(EditResultDto.ok("Sauvegarde chargée"));
         });
 
         post("/api/reset", (req, res) -> {

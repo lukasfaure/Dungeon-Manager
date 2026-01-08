@@ -24,6 +24,7 @@ public class DungeonEditorService {
     private final Dungeon dungeon;
     private BudgetManager budgetManager;
     private final int initialBudget;
+    private final int initialSize;
 
     private int totalExpansionCost = 0; // cout de resize
     private final ExpansionStrategy expansionStrategy = new DefaultExpansionStrategy();
@@ -32,6 +33,7 @@ public class DungeonEditorService {
         this.dungeon = dungeon;
         this.budgetManager = budgetManager;
         this.initialBudget = budgetManager.remaining();
+        this.initialSize = dungeon.grid().width();
     }
 
     public BudgetManager budgetManager() {
@@ -67,6 +69,11 @@ public class DungeonEditorService {
         }
 
         this.budgetManager = new BudgetManager(initialBudget - totalExpansionCost);
+    }
+
+    public void resetAll() {
+        totalExpansionCost = 0;
+        resizeGrid(initialSize);
     }
 
     public EditResult upgradeSize() { //+2x2 -cout

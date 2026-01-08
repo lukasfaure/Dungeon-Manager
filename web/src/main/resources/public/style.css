@@ -493,6 +493,42 @@ body {
 .btn-mode.active { background: var(--accent-gold); color: black; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
 .btn-mode.delete.active { background: var(--accent-red); color: white; }
 
+.save-controls {
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  min-width: 240px;
+}
+.save-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.save-input,
+.save-select {
+  flex: 1;
+  background: rgba(0,0,0,0.35);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: #ddd;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+}
+.save-input::placeholder { color: #666; }
+.save-controls .btn-action { padding: 6px 10px; font-size: 11px; }
+
+.editing-locked .btn-tile,
+.editing-locked #modePlace,
+.editing-locked #modeRemove,
+.editing-locked #monsterType,
+.editing-locked #monsterPreview {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.editing-locked .build-controls { opacity: 0.7; }
+
 .tile-palette { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .btn-tile {
   min-width: 110px;
@@ -517,6 +553,16 @@ body {
 .tile-preview.trap { background: var(--tex-trap); background-size: cover; }
 .tile-preview.entry { background: var(--tex-entry-back); background-size: cover; }
 .tile-preview.treasure { background: var(--tex-treasure-top); background-size: cover; }
+.tile-preview.expand {
+  display: grid;
+  place-items: center;
+  background: rgba(212,175,55,0.15);
+  border: 1px solid rgba(212,175,55,0.6);
+  color: var(--accent-gold);
+  font-weight: 700;
+  font-size: 18px;
+  border-radius: 4px;
+}
 .tile-preview.monster { background-size: cover; border-radius: 4px; }
 .tile-preview.monster[data-monster="goblin"] { background-image: url('/assets/gobelin2D.png'); }
 .tile-preview.monster[data-monster="urukhai"] { background-image: url('/assets/urukhai2D.png'); }
@@ -620,6 +666,14 @@ body {
 .btn-action.secondary:hover { background: #444; color: white; }
 .btn-action.toggle { background: transparent; border: 1px solid #444; color: #666; font-size: 10px; }
 .btn-action.toggle.active { color: var(--accent-blue); border-color: var(--accent-blue); }
+select.btn-action {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, #777 50%), linear-gradient(135deg, #777 50%, transparent 50%);
+  background-position: calc(100% - 14px) calc(50% - 2px), calc(100% - 9px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 28px;
+}
 
 .viewport {
   grid-column: 1 / -1;

@@ -7,7 +7,7 @@ public class WallTile implements Tile {
     private final int cost;
 
     public WallTile() {
-        this.cost = 2;
+        this.cost = 4;
     }
 
     @Override

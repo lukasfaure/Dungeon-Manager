@@ -7,6 +7,10 @@ public record StatusDto(
     int level,
     int waiting,
     boolean empty,
+    boolean editing,
+    boolean treasureReached,
     List<ActorDto> heroes,
-    List<ActorDto> monsters
+    List<ActorDto> monsters,
+    int lastScore,
+    int totalScore
 ) { }
