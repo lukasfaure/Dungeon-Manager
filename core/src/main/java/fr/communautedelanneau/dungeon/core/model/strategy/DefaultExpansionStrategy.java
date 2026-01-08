@@ -3,8 +3,8 @@ package fr.communautedelanneau.dungeon.core.model.strategy;
 public class DefaultExpansionStrategy implements ExpansionStrategy {
     @Override
     public int getCost() { 
-        return 100; 
-    } // Coût 100
+        return 120; 
+    } // Coût 120
 
     @Override
     public int getSize(int currentSize) { 

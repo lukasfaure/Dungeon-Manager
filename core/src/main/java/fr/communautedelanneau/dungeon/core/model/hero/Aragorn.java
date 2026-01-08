@@ -3,12 +3,12 @@ package fr.communautedelanneau.dungeon.core.model.hero;
 public class Aragorn extends Hero{
 
     public Aragorn(){
-        super(100);
+        super(120);
     }
 
     @Override
     public int attack() {
-        return 150;
+        return 40;
     }
 
     @Override

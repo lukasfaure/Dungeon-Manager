@@ -27,8 +27,20 @@
     <div class="endgame-text">TRÉSOR PILLÉ</div>
     <div class="endgame-sub">Les héros ont atteint la relique</div>
   </div>
+    <div id="victoryOverlay" class="endgame-overlay victory" aria-live="polite">
+      <div class="endgame-text">VICTOIRE</div>
+      <div class="endgame-sub">Tous les héros sont tombés</div>
+    </div>
 
-  <div class="layout">
+    <div id="doorOverlay" class="door-overlay" aria-hidden="true">
+      <div class="door-frame">
+        <div class="door-panel left"></div>
+        <div class="door-panel right"></div>
+        <div class="door-glow"></div>
+      </div>
+    </div>
+
+    <div class="layout">
     
     <header class="hud-top">
       <div class="brand-container">
@@ -36,20 +48,11 @@
         <div id="status" class="connection-status">Connexion au noyau...</div>
       </div>
       
-      <div class="stats-bar">
-        <div class="stat-item">
-          <span class="stat-label">Budget</span>
-          <span id="budgetValue" class="stat-value val-gold">—</span>
-        </div>
-        <div class="stat-separator"></div>
-        <div class="stat-item">
-          <span class="stat-label">Vague</span>
-          <span id="waveStatus" class="stat-value val-blue">—</span>
-        </div>
-      </div>
+      <div id="waveBanner" class="wave-banner" aria-live="polite"></div>
 
       <div class="hud-actions-top">
          <a href="/" class="btn-icon danger" title="Quitter">✕</a>
+         <button id="openSettings" class="btn-icon" title="Paramètres">⚙</button>
       </div>
     </header>
 
@@ -62,11 +65,30 @@
     </main>
 
     <aside class="hud-right">
-      <div class="panel-glass">
-        <h3>Journal de bord</h3>
-        <div id="apiMessage" class="log-output">Prêt à bâtir.</div>
+      <div class="panel-glass stats-panel">
+        <h3>Ressources</h3>
+        <div class="stats-bar vertical">
+          <div class="stat-item budget">
+            <span class="stat-label">Budget</span>
+            <span id="budgetValue" class="stat-value val-gold">—</span>
+          </div>
+          <div class="stat-separator"></div>
+          <div class="stat-item">
+            <span class="stat-label">Vague</span>
+            <span id="waveStatus" class="stat-value val-blue">—</span>
+          </div>
+          <div class="stat-separator"></div>
+          <div class="stat-item">
+            <span class="stat-label">Score vague</span>
+            <span id="waveScore" class="stat-value val-red">—</span>
+          </div>
+          <div class="stat-separator"></div>
+          <div class="stat-item">
+            <span class="stat-label">Score total</span>
+            <span id="totalScore" class="stat-value val-green">—</span>
+          </div>
+        </div>
       </div>
-
       <div class="panel-glass status-panel">
         <h3>Recensement</h3>
         <div class="status-tabs">
@@ -106,49 +128,149 @@
         <div class="tile-palette">
           <button class="btn-tile active" data-tile="FloorTile" title="Sol">
             <div class="tile-preview floor"></div>
+            <div class="tile-info">
+              <span class="tile-name">Sol</span>
+              <span class="tile-cost">0</span>
+            </div>
           </button>
           <button class="btn-tile" data-tile="WallTile" title="Mur">
             <div class="tile-preview wall"></div>
+            <div class="tile-info">
+              <span class="tile-name">Mur</span>
+              <span class="tile-cost">4</span>
+            </div>
           </button>
           <button class="btn-tile" data-tile="TrapTile" title="Piège">
             <div class="tile-preview trap"></div>
+            <div class="tile-info">
+              <span class="tile-name">Piège</span>
+              <span class="tile-cost">15</span>
+              <span class="tile-stat">Dégâts 14</span>
+            </div>
           </button>
           <button class="btn-tile" data-tile="EntryTile" title="Entrée / Portail">
             <div class="tile-preview entry"></div>
+            <div class="tile-info">
+              <span class="tile-name">Portail</span>
+              <span class="tile-cost">0</span>
+            </div>
           </button>
           <button class="btn-tile" data-tile="TreasureTile" title="Trésor">
             <div class="tile-preview treasure"></div>
+            <div class="tile-info">
+              <span class="tile-name">Trésor</span>
+              <span class="tile-cost">20</span>
+            </div>
           </button>
-          
+          <button id="expandDungeon" class="btn-tile expand" title="Agrandir le donjon">
+            <div class="tile-preview expand">+</div>
+            <div class="tile-info">
+              <span class="tile-name">Extension</span>
+              <span class="tile-cost">120g</span>
+            </div>
+          </button>
           <div class="monster-wrapper">
             <button class="btn-tile" data-tile="Monster" title="Monstre">
-              <div class="tile-preview monster"></div>
+              <div id="monsterPreview" class="tile-preview monster" data-monster="goblin"></div>
+              <div class="tile-info">
+                <span class="tile-name">Monstre</span>
+                <span class="tile-cost" id="monsterCost">—</span>
+              </div>
             </button>
             <select id="monsterType" class="monster-select-mini" title="Type de monstre">
-              <option value="goblin">Gob</option>
-              <option value="urukhai">Uruk</option>
-              <option value="nazgul">Naz</option>
+              <option value="goblin">Gobelin</option>
+              <option value="urukhai">Urukhai</option>
+              <option value="nazgul">Nazgul</option>
             </select>
+            <div class="monster-stats">
+              <div class="stat-chip"><span>HP</span><strong id="monsterHp">—</strong></div>
+              <div class="stat-chip"><span>ATK</span><strong id="monsterAtk">—</strong></div>
+              <div class="stat-chip"><span>Portée</span><strong id="monsterRange">—</strong></div>
+            </div>
           </div>
+        </div>
+      </div>
+
+      <div class="control-group save-controls">
+        <div class="save-row">
+          <input id="saveName" class="save-input" type="text" placeholder="Nom de sauvegarde">
+          <button id="saveGame" class="btn-action secondary">Sauvegarder</button>
+        </div>
+        <div class="save-row">
+          <select id="saveList" class="save-select"></select>
+          <button id="loadGame" class="btn-action secondary">Charger</button>
         </div>
       </div>
 
       <div class="control-group game-actions">
         <button id="waveStart" class="btn-action primary">
-          ▶ Lancer
+          ▶ Lancer la vague
         </button>
         <button id="waveNext" class="btn-action secondary">
-          ➜ Suivant
+          ➜ Tour suivant
         </button>
+        <button id="waveAbort" class="btn-action secondary">
+          ✕ Abandonner
+        </button>
+        <select id="heroStrategy" class="btn-action secondary" title="Stratégie des héros">
+          <option value="bfs">Chasse du Labyrinthe</option>
+          <option value="dijkstra">Marche des Ombres</option>
+        </select>
         <button id="waveAuto" class="btn-action toggle">
           Auto: OFF
         </button>
         <button id="waveSpeed" class="btn-action secondary">
           Vitesse x1
         </button>
+        <label class="toggle-switch">
+          <input id="combatVideoToggle" type="checkbox" checked>
+          <span class="switch-track"></span>
+          <span class="switch-label">Ciné combat</span>
+        </label>
       </div>
 
     </footer>
+  </div>
+
+  <div id="settingsPanel" class="settings-panel" aria-hidden="true">
+    <div class="settings-card">
+      <div class="settings-header">
+        <h3>Paramètres</h3>
+        <button id="closeSettings" class="btn-icon">✕</button>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Musique</span>
+        <input id="musicVolume" class="settings-range" type="range" min="0" max="100" value="60">
+        <span id="musicValue" class="settings-value">60%</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Effets</span>
+        <input id="sfxVolume" class="settings-range" type="range" min="0" max="100" value="80">
+        <span id="sfxValue" class="settings-value">80%</span>
+      </div>
+    </div>
+  </div>
+
+  <audio id="editMusic" src="/assets/edit.mp3" loop></audio>
+  <audio id="waveMusic" src="/assets/wave.mp3"></audio>
+  <audio id="fightMusic" src="/assets/sword-fight.mp3" loop></audio>
+  <audio id="failMusic" src="/assets/fail.mp3"></audio>
+  <audio id="winMusic" src="/assets/win.mp3"></audio>
+  <audio id="spikeMusic" src="/assets/spike.mp3"></audio>
+  <audio id="trapPlaceMusic" src="/assets/spike_place.mp3"></audio>
+  <audio id="wallPlaceMusic" src="/assets/wall.mp3"></audio>
+  <audio id="portalPlaceMusic" src="/assets/portal.mp3"></audio>
+  <audio id="goldPlaceMusic" src="/assets/gold.mp3"></audio>
+  <audio id="nazgulPlaceMusic" src="/assets/nazgul.mp3"></audio>
+  <audio id="urukhaiPlaceMusic" src="/assets/urukhai.mp3"></audio>
+  <audio id="goblinPlaceMusic" src="/assets/goblin.mp3"></audio>
+  <audio id="doorSound" src="/assets/door.mp3"></audio>
+
+  <button id="secretTrigger" class="secret-trigger" aria-label="Secret"></button>
+  <div id="secretOverlay" class="secret-overlay" aria-hidden="true">
+    <div class="secret-video-wrap">
+      <video id="secretVideo" src="/assets/skeletton_web.mp4" playsinline controls preload="auto"></video>
+    </div>
   </div>
 
   <div id="toast-container" class="toast-container"></div>

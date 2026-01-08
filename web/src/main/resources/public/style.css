@@ -17,6 +17,8 @@
   --h-base: 40px;
   --s: var(--s-base);
   --h: var(--h-base);
+  
+  /* Textures */
   --tex-wall: url('/assets/sidewall.png'), repeating-linear-gradient(45deg, #2a2a2a 0px, #2a2a2a 10px, #1a1a1a 10px, #1a1a1a 11px);
   --tex-wall-east: url('/assets/sidewall2.png'), repeating-linear-gradient(45deg, #2a2a2a 0px, #2a2a2a 10px, #1a1a1a 10px, #1a1a1a 11px);
   --tex-topwall: url('/assets/topwall.png'), repeating-linear-gradient(45deg, #2a2a2a 0px, #2a2a2a 10px, #1a1a1a 10px, #1a1a1a 11px);
@@ -25,7 +27,7 @@
   --tex-entry-front: url('/assets/entry_front.png');
   --tex-entry-back: url('/assets/entry_front.png');
   --tex-entry-left: url('/assets/entry_front.png');
-  --tex-entry-right: url('/assets/entry_front.png');
+  --tex-entry-right: url('/assets/entry_front1.png');
   --tex-trap: url('/assets/trap.png');
   --tex-treasure-top: url('/assets/treasure_top.png');
   --tex-treasure-front: url('/assets/treasure_front.png');
@@ -35,6 +37,15 @@
 }
 
 * { box-sizing: border-box; }
+
+/* --- FIX FLOU GLOBAL --- */
+img, .face, .hero-plane, .monster-plane, .billboard, .occupant-hero, .occupant-monster, .hero-billboard, .monster-billboard {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  -ms-interpolation-mode: nearest-neighbor;
+}
 
 body {
   margin: 0;
@@ -46,6 +57,7 @@ body {
   overflow: hidden;
 }
 
+/* --- UI / OVERLAYS --- */
 .endgame-overlay {
   position: fixed;
   inset: 0;
@@ -90,6 +102,13 @@ body {
 .endgame-overlay.show .endgame-sub {
   opacity: 1;
 }
+.endgame-overlay.victory .endgame-text {
+  color: #d4af37;
+  text-shadow: 0 0 12px rgba(0,0,0,0.9), 0 0 24px rgba(212,175,55,0.5);
+}
+.endgame-overlay.victory .endgame-sub {
+  color: #d1c28a;
+}
 
 .bg-ambiance {
   position: absolute;
@@ -99,6 +118,7 @@ body {
   pointer-events: none;
 }
 
+/* --- LAYOUT GLOBAL --- */
 .layout {
   display: grid;
   grid-template-rows: 80px 1fr 100px;
@@ -138,21 +158,62 @@ body {
 .stats-bar {
   display: flex;
   align-items: center;
-  gap: 20px;
-  background: var(--bg-panel);
-  padding: 10px 25px;
-  border-radius: 4px;
-  border: 1px solid var(--bg-panel-border);
-  box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  gap: 24px;
+  background: linear-gradient(135deg, rgba(18,20,24,0.9), rgba(10,10,12,0.9));
+  padding: 12px 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(212,175,55,0.2);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.6);
   backdrop-filter: blur(10px);
+}
+.stats-panel .stats-bar {
+  width: 100%;
+  justify-content: space-between;
+}
+.stats-bar.vertical {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.stats-bar.vertical .stat-separator {
+  width: 100%;
+  height: 1px;
+}
+.stats-bar.vertical .stat-item {
+  align-items: flex-start;
 }
 
 .stat-item { display: flex; flex-direction: column; align-items: center; }
 .stat-label { font-size: 10px; text-transform: uppercase; color: #888; margin-bottom: 2px; }
-.stat-value { font-family: var(--font-header); font-size: 18px; font-weight: 700; }
+.stat-value { font-family: var(--font-header); font-size: 20px; font-weight: 700; }
+.stat-item.budget .stat-value { font-size: 26px; letter-spacing: 1px; text-shadow: 0 0 12px rgba(212,175,55,0.5); }
 .val-gold { color: var(--accent-gold); }
 .val-blue { color: var(--accent-blue); }
 .stat-separator { width: 1px; height: 25px; background: rgba(255,255,255,0.1); }
+
+.wave-banner {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  transform: translate(-50%, -10px);
+  padding: 10px 26px;
+  background: rgba(0,0,0,0.75);
+  border: 1px solid rgba(212,175,55,0.3);
+  color: var(--accent-gold);
+  font-family: var(--font-header);
+  font-size: 14px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  z-index: 80;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+}
+.wave-banner.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
 
 .hud-actions-top .btn-icon {
   background: transparent;
@@ -176,6 +237,10 @@ body {
   gap: 15px;
   justify-content: flex-start;
   z-index: 40;
+  width: 38vw;
+  min-width: 320px;
+  max-width: 420px;
+  transform: translateX(-100px);
 }
 
 .panel-glass {
@@ -198,6 +263,86 @@ body {
   padding-bottom: 5px;
 }
 
+.settings-panel {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.75);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 200;
+}
+.settings-panel.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+.settings-card {
+  width: min(420px, 90vw);
+  background: linear-gradient(160deg, rgba(20,22,28,0.95), rgba(10,10,12,0.95));
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+}
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.settings-header h3 {
+  margin: 0;
+  font-family: var(--font-header);
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: var(--accent-gold);
+  text-transform: uppercase;
+}
+.settings-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+}
+.settings-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #cfcfcf;
+}
+.settings-range {
+  width: 100%;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.12);
+  outline: none;
+}
+.settings-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-gold);
+  border: 1px solid rgba(0,0,0,0.4);
+}
+.settings-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-gold);
+  border: 1px solid rgba(0,0,0,0.4);
+}
+.settings-value {
+  font-size: 11px;
+  color: #aaa;
+  text-align: right;
+}
+
 .log-output {
   font-family: 'Courier New', monospace;
   font-size: 11px;
@@ -209,15 +354,81 @@ body {
 
 .status-tabs { display: flex; gap: 10px; }
 .status-col { flex: 1; }
-.col-head { display: block; font-size: 9px; text-transform: uppercase; color: #666; margin-bottom: 5px; }
-.status-list {
-  font-family: 'Courier New', monospace;
-  font-size: 10px;
-  color: #aaa;
-  white-space: pre-line;
-  max-height: 200px;
-  overflow-y: auto;
+.col-head {
+  display: block;
+  font-size: 9px;
+  text-transform: uppercase;
+  color: #777;
+  margin-bottom: 8px;
+  letter-spacing: 1px;
 }
+.status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.roster-item {
+  display: grid;
+  grid-template-columns: 24px 1fr 58px;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  background: rgba(0,0,0,0.45);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  max-width: 100%;
+}
+.roster-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
+}
+.roster-info { display: flex; flex-direction: column; gap: 4px; }
+.roster-name {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #e6e6e6;
+}
+.roster-hp {
+  height: 3px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.roster-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3ba55c, #7dff9a);
+}
+.status-col:last-child .roster-hp-fill {
+  background: linear-gradient(90deg, #8b0000, #ff5f5f);
+}
+.roster-meta {
+  font-size: 9px;
+  color: #a9a9a9;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  min-width: 58px;
+  text-align: right;
+}
+.roster-empty {
+  color: #777;
+  font-size: 11px;
+  text-align: center;
+  padding: 10px 0;
+}
+.status-list .roster-item[data-type="gandalf"] .roster-icon { background-image: url('/assets/gandalf2D.png'); }
+.status-list .roster-item[data-type="aragorn"] .roster-icon { background-image: url('/assets/aragorn2D.png'); }
+.status-list .roster-item[data-type="gimli"] .roster-icon { background-image: url('/assets/gimli2D.png'); }
+.status-list .roster-item[data-type="goblin"] .roster-icon { background-image: url('/assets/gobelin2D.png'); }
+.status-list .roster-item[data-type="urukhai"] .roster-icon { background-image: url('/assets/urukhai2D.png'); }
+.status-list .roster-item[data-type="nazgul"] .roster-icon { background-image: url('/assets/nazgul2D.png'); }
 
 .hud-bottom {
   grid-column: 1 / -1;
@@ -282,34 +493,162 @@ body {
 .btn-mode.active { background: var(--accent-gold); color: black; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
 .btn-mode.delete.active { background: var(--accent-red); color: white; }
 
-.tile-palette { display: flex; gap: 6px; align-items: center; }
+.save-controls {
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  min-width: 240px;
+}
+.save-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.save-input,
+.save-select {
+  flex: 1;
+  background: rgba(0,0,0,0.35);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: #ddd;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+}
+.save-input::placeholder { color: #666; }
+.save-controls .btn-action { padding: 6px 10px; font-size: 11px; }
+
+.editing-locked .btn-tile,
+.editing-locked #modePlace,
+.editing-locked #modeRemove,
+.editing-locked #monsterType,
+.editing-locked #monsterPreview {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.editing-locked .build-controls { opacity: 0.7; }
+
+.tile-palette { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .btn-tile {
-  width: 42px; height: 42px;
-  background: rgba(0,0,0,0.5);
-  border: 1px solid #444;
-  border-radius: 4px;
+  min-width: 110px;
+  height: 56px;
+  padding: 6px 8px;
+  background: rgba(0,0,0,0.55);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
   cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 8px;
   transition: all 0.2s; position: relative;
 }
 .btn-tile:hover { transform: translateY(-2px); border-color: #888; }
 .btn-tile.active { border-color: var(--accent-gold); box-shadow: 0 0 10px rgba(212, 175, 55, 0.3); }
 
-.tile-preview { width: 20px; height: 20px; }
+.tile-preview { width: 24px; height: 24px; }
 .tile-preview.floor { background: var(--tex-floor); background-size: cover; }
 .tile-preview.wall { background: var(--tex-topwall); background-size: cover; }
 .tile-preview.trap { background: var(--tex-trap); background-size: cover; }
 .tile-preview.entry { background: var(--tex-entry-back); background-size: cover; }
 .tile-preview.treasure { background: var(--tex-treasure-top); background-size: cover; }
-.tile-preview.monster { background: darkred; border-radius: 50%; }
-
-.monster-wrapper { display: flex; flex-direction: column; gap: 2px; }
-.monster-select-mini {
-  background: #111; border: 1px solid #333; color: #888;
-  font-size: 8px; width: 42px; height: 14px;
+.tile-preview.expand {
+  display: grid;
+  place-items: center;
+  background: rgba(212,175,55,0.15);
+  border: 1px solid rgba(212,175,55,0.6);
+  color: var(--accent-gold);
+  font-weight: 700;
+  font-size: 18px;
+  border-radius: 4px;
 }
+.tile-preview.monster { background-size: cover; border-radius: 4px; }
+.tile-preview.monster[data-monster="goblin"] { background-image: url('/assets/gobelin2D.png'); }
+.tile-preview.monster[data-monster="urukhai"] { background-image: url('/assets/urukhai2D.png'); }
+.tile-preview.monster[data-monster="nazgul"] { background-image: url('/assets/nazgul2D.png'); }
+
+.tile-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-family: var(--font-ui);
+}
+.tile-name { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #ddd; }
+.tile-cost { font-size: 12px; font-weight: 700; color: var(--accent-gold); }
+.tile-stat { font-size: 10px; color: #888; }
+
+.monster-wrapper { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.monster-select-mini {
+  background: #0b0c0f;
+  border: 1px solid rgba(255,255,255,0.1);
+  color: #ddd;
+  font-size: 10px;
+  width: 110px;
+  height: 22px;
+  border-radius: 4px;
+  padding: 0 6px;
+}
+.monster-stats {
+  display: flex;
+  gap: 6px;
+}
+.stat-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.08);
+  min-width: 46px;
+}
+.stat-chip span { font-size: 9px; text-transform: uppercase; color: #777; }
+.stat-chip strong { font-size: 11px; color: #fff; }
 
 .game-actions { gap: 10px; }
+.toggle-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: #cfcfcf;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.toggle-switch input {
+  display: none;
+}
+.switch-track {
+  position: relative;
+  width: 38px;
+  height: 20px;
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 999px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #d4af37;
+  transition: transform 0.2s ease;
+}
+.toggle-switch input:checked + .switch-track {
+  background: rgba(212,175,55,0.3);
+  border-color: rgba(212,175,55,0.6);
+}
+.toggle-switch input:checked + .switch-track::after {
+  transform: translateX(18px);
+}
+.switch-label { color: #e0e0e0; }
 .btn-action {
   font-family: var(--font-header);
   font-weight: 700;
@@ -327,6 +666,14 @@ body {
 .btn-action.secondary:hover { background: #444; color: white; }
 .btn-action.toggle { background: transparent; border: 1px solid #444; color: #666; font-size: 10px; }
 .btn-action.toggle.active { color: var(--accent-blue); border-color: var(--accent-blue); }
+select.btn-action {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, #777 50%), linear-gradient(135deg, #777 50%, transparent 50%);
+  background-position: calc(100% - 14px) calc(50% - 2px), calc(100% - 9px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 28px;
+}
 
 .viewport {
   grid-column: 1 / -1;
@@ -338,6 +685,7 @@ body {
   perspective: 1000px;
 }
 
+/* --- LE DONJON ET LA GRILLE --- */
 .dungeon-wrapper {
   transform-style: preserve-3d;
   transition: transform 0.5s ease;
@@ -379,28 +727,43 @@ body {
   pointer-events: auto;
 }
 
-.cell:hover::after {
+.cell:hover::after, .cell.hovered::after {
   content: ''; position: absolute; inset: 0;
   background: rgba(212, 175, 55, 0.3);
   transform: translateZ(1px);
   border: 1px solid var(--accent-gold);
   z-index: 100; pointer-events: none;
 }
-.cell.hovered::after {
-  content: ''; position: absolute; inset: 0;
-  background: rgba(212, 175, 55, 0.3);
-  transform: translateZ(1px);
-  border: 1px solid var(--accent-gold);
-  z-index: 100; pointer-events: none;
+.cell[data-combat="true"]::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  background: url('/assets/combat.png') center center / contain no-repeat;
+  z-index: 300;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.7));
+}
+.dungeon-container:not(.flat-view) .cell[data-combat="true"]::before {
+  inset: 0;
+  width: calc(var(--s) * 0.9);
+  height: calc(var(--s) * 0.9);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotateZ(-45deg) rotateX(-55deg) translateZ(var(--h));
+  transform-origin: center center;
+}
+.cell[data-combat="true"] .occupant-hero,
+.cell[data-combat="true"] .occupant-monster {
+  opacity: 0;
 }
 
+/* --- FACES DES CUBES 3D --- */
 .face {
   position: absolute;
   width: var(--s); height: var(--s);
   backface-visibility: hidden;
   background-size: var(--s) var(--s);
   background-repeat: repeat;
-  image-rendering: pixelated;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
   pointer-events: none;
 }
@@ -423,44 +786,52 @@ body {
   filter: drop-shadow(0 5px 5px rgba(0,0,0,0.8));
 }
 
+/* --- HÉROS --- */
+/* FIX: Le conteneur ne fait plus 3x la hauteur. Il est à 0x0 au centre du toit du cube */
 .occupant-hero {
   position: absolute;
   left: 50%;
-  top: 100%;
-
-  width: calc(var(--s) * 1.05);
-  height: calc(var(--s) * 3.4);
-
+  top: 50%;
+  width: 0; 
+  height: 0;
   pointer-events: none;
   z-index: 100;
-
-  /* Anchor the hero's feet to the tile center (prevents 1-tile visual offset in isometric 3D) */
-  transform: translate(-50%, -100%) translate(6px, -6px) translateZ(2px);
+  transform: translateZ(var(--h)); /* On se place SUR le sol */
   transform-style: preserve-3d;
 }
+
+/* FIX: Le billboard s'ancre en bas (bottom: 0) sur le point 0x0 du parent */
 .hero-billboard {
   position: absolute;
-  inset: 0;
-
-  transform-origin: center bottom;
-
-  /* ici tu peux garder tes valeurs iso */
-  transform: rotateZ(-45deg) rotateX(-55deg) scale(1.05) scaleY(1.65);
-
+  left: 0;
+  bottom: 0;
+  width: 100%; height: 100%; /* Sera surchargé par les tailles spécifiques */
+  transform-origin: bottom center;
+  transform: translate(-50%, 0) rotateZ(-45deg); /* On centre horizontalement et on tourne */
   transform-style: preserve-3d;
 }
 
-
+/* Tailles réelles et ajustements */
+.occupant-hero[data-hero="gandalf"] .hero-billboard {
+  width: calc(var(--s) * 2);
+  height: calc(var(--s) * 2);
+  /* Ajustement fin pour centrer visuellement le sprite */
+  transform: translate(-50%, 0) rotateZ(-45deg) translate(0, 10%); 
+}
 .occupant-hero[data-hero="aragorn"] .hero-billboard {
-  transform: rotateZ(-45deg) rotateX(-55deg) scale(2.4) scaleY(2.2);
+  width: calc(var(--s) * 2.6);
+  height: calc(var(--s) * 2.6);
+  transform: translate(-50%, 0) rotateZ(-45deg) translate(0, 15%);
 }
 .occupant-hero[data-hero="gimli"] .hero-billboard {
-  transform: rotateZ(-45deg) rotateX(-55deg) scale(2.0) scaleY(1.9);
+  width: calc(var(--s) * 2.0);
+  height: calc(var(--s) * 2.0);
+  transform: translate(-50%, 0) rotateZ(-45deg) translate(0, 10%);
 }
-.occupant-hero[data-hero="aragorn"] {
-  transform: translate(-50%, -100%) translate(18px, -16px) translateZ(2px);
-}
-/* les 2 plans */
+
+/* Suppression des anciens offsets qui cassaient le zoom */
+.occupant-hero[data-hero="aragorn"] { transform: translateZ(var(--h)); }
+
 .hero-plane {
   position: absolute;
   inset: 0;
@@ -478,64 +849,179 @@ body {
 .occupant-hero[data-hero="aragorn"] .hero-plane { background-image: url('/assets/aragorn3D.png'); }
 .occupant-hero[data-hero="gimli"]   .hero-plane { background-image: url('/assets/gimli3D.png'); }
 
-
 .occupant-hero:not([data-hero]) .hero-plane,
 .occupant-hero[data-hero=""] .hero-plane {
   background-image: url('/assets/gandalf3D.png');
 }
+
+/* --- HÉROS 2D / FLAT VIEW --- */
 .dungeon-container.flat-view .occupant-hero {
   top: 50%;
-
-  /* back to the old 2D sprite footprint */
-  width: 32px;
-  height: 32px;
-
-  transform: translate(-50%, -50%) scale(0.9);
-}
-
-.dungeon-container.flat-view .occupant-hero {
   left: 50%;
+  transform: translate(-50%, -50%); /* Centrage simple 2D */
+  width: calc(var(--s) * 0.8);
+  height: calc(var(--s) * 0.8);
 }
 
 .dungeon-container.flat-view .occupant-hero[data-hero="gimli"] {
-  width: 40px;
-  height: 40px;
-  transform: translate(-50%, -50%) scale(1);
+  width: var(--s);
+  height: var(--s);
+  transform: translate(-50%, -50%);
 }
 .dungeon-container.flat-view .occupant-hero[data-hero="aragorn"] {
-  width: 70px;
-  height: 70px;
+  width: calc(var(--s) * 1.75);
+  height: calc(var(--s) * 1.75);
+  transform: translate(-50%, -50%);
 }
 .dungeon-container.flat-view .occupant-hero[data-hero="gandalf"] {
-  width: 40px;
-  height: 40px;
+  width: var(--s);
+  height: var(--s);
+  transform: translate(-50%, -50%);
 }
 
-.dungeon-container.flat-view .hero-billboard {
-  transform: none;
-  filter: none;
-}
+.dungeon-container.flat-view .hero-billboard { transform: none; filter: none; width: 100%; height: 100%; left: auto; bottom: auto; }
+.dungeon-container.flat-view .hero-plane { background-position: center center; background-size: contain; }
+.dungeon-container.flat-view .hero-plane.plane-b { display: none; }
 
-.dungeon-container.flat-view .hero-plane {
-  background-position: center center;
-  background-size: contain;
+.hp-bar {
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  width: calc(var(--s) * 0.5);
+  height: 3px;
+  transform: translateX(-50%) translateZ(20px);
+  background: rgba(0,0,0,0.7);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 2px;
+  overflow: hidden;
+  display: block;
+  z-index: 1200;
+  pointer-events: none;
 }
-
-.dungeon-container.flat-view .hero-plane.plane-b {
-  display: none;
+.hp-fill {
+  height: 100%;
+  width: var(--hp, 100%);
+  background: linear-gradient(90deg, #3ba55c, #7dff9a);
+}
+.occupant-monster .hp-fill {
+  background: linear-gradient(90deg, #8b0000, #ff5f5f);
+}
+.dungeon-container.flat-view .hp-bar {
+  top: auto;
+  bottom: auto;
+  top: -12px;
+  transform: translateX(-50%);
+}
+.dungeon-container:not(.flat-view) .occupant-hero .hp-bar {
+  transform: translateX(-50%) translateY(-18px) translateZ(calc(var(--h) + 120px));
+  transform-origin: center center;
 }
 
 .dungeon-container.flat-view .occupant-hero[data-hero="gandalf"] .hero-plane { background-image: url('/assets/gandalf2D.png'); }
 .dungeon-container.flat-view .occupant-hero[data-hero="aragorn"] .hero-plane { background-image: url('/assets/aragorn2D.png'); }
 .dungeon-container.flat-view .occupant-hero[data-hero="gimli"]   .hero-plane { background-image: url('/assets/gimli2D.png'); }
-
 .dungeon-container.flat-view .occupant-hero:not([data-hero]) .hero-plane,
-.dungeon-container.flat-view .occupant-hero[data-hero=""] .hero-plane {
-  background-image: url('/assets/gandalf2D.png');
+.dungeon-container.flat-view .occupant-hero[data-hero=""] .hero-plane { background-image: url('/assets/gandalf2D.png'); }
+
+/* --- MONSTRES --- */
+/* FIX: Même logique, point zéro au centre du toit */
+.occupant-monster {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 100;
+  transform: translateZ(var(--h));
+  transform-style: preserve-3d;
 }
 
-.occupant-monster { background: radial-gradient(circle, #aa2e25, #220000); border: 1px solid #f55; border-radius: 50%; }
+.monster-billboard {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%; height: 100%;
+  transform-origin: bottom center;
+  transform: translate(-50%, 0) rotateZ(-45deg);
+  transform-style: preserve-3d;
+}
 
+/* Tailles réelles et ajustements */
+.occupant-monster[data-monster="goblin"] .monster-billboard {
+  width: calc(var(--s) * 1.5);
+  height: calc(var(--s) * 1.5);
+  transform: translate(-50%, 0) rotateZ(-45deg) translate(0, 10%);
+}
+.occupant-monster[data-monster="urukhai"] .monster-billboard {
+  width: calc(var(--s) * 3);
+  height: calc(var(--s) * 3);
+  transform: translate(-50%, 0) rotateZ(-45deg) translate(0, 10%);
+}
+.occupant-monster[data-monster="nazgul"] .monster-billboard {
+  width: calc(var(--s) * 3);
+  height: calc(var(--s) * 3);
+  transform: translate(-50%, 0) rotateZ(-45deg) translate(0, 10%);
+}
+
+/* Suppression des offsets */
+.occupant-monster[data-monster="nazgul"] { transform: translateZ(var(--h)); }
+
+.monster-plane {
+  position: absolute;
+  inset: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: contain;
+  backface-visibility: hidden;
+}
+
+.monster-plane.plane-a { transform: rotateY(0deg); }
+.monster-plane.plane-b { transform: rotateY(90deg); }
+
+.occupant-monster[data-monster="urukhai"] .monster-plane { background-image: url('/assets/urukhai3D.png'); }
+.occupant-monster[data-monster="nazgul"] .monster-plane { background-image: url('/assets/nazgul3D.png'); }
+.occupant-monster[data-monster="goblin"] .monster-plane { background-image: url('/assets/gobelin3D.png'); }
+.occupant-monster:not([data-monster]) .monster-plane,
+.occupant-monster[data-monster=""] .monster-plane { background-image: url('/assets/gobelin3D.png'); }
+
+/* --- MONSTRES 2D / FLAT VIEW --- */
+.dungeon-container.flat-view .occupant-monster {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(var(--s) * 0.8);
+  height: calc(var(--s) * 0.8);
+}
+
+.dungeon-container.flat-view .occupant-monster[data-monster="goblin"] {
+  width: calc(var(--s) * 0.8);
+  height: calc(var(--s) * 0.8);
+  transform: translate(-50%, -50%);
+}
+.dungeon-container.flat-view .occupant-monster[data-monster="urukhai"] {
+  width: calc(var(--s) * 1.2);
+  height: calc(var(--s) * 1.2);
+  transform: translate(-50%, -50%);
+}
+.dungeon-container.flat-view .occupant-monster[data-monster="nazgul"] {
+  width: calc(var(--s) * 1.2);
+  height: calc(var(--s) * 1.2);
+  transform: translate(-50%, -50%);
+}
+
+.dungeon-container.flat-view .monster-billboard { transform: none; filter: none; width: 100%; height: 100%; left: auto; bottom: auto; }
+.dungeon-container.flat-view .monster-plane { background-position: center center; background-size: contain; }
+.dungeon-container.flat-view .monster-plane.plane-b { display: none; }
+
+.dungeon-container.flat-view .occupant-monster[data-monster="urukhai"] .monster-plane { background-image: url('/assets/urukhai2D.png'); }
+.dungeon-container.flat-view .occupant-monster[data-monster="nazgul"] .monster-plane { background-image: url('/assets/nazgul2D.png'); }
+.dungeon-container.flat-view .occupant-monster[data-monster="goblin"] .monster-plane { background-image: url('/assets/gobelin2D.png'); }
+.dungeon-container.flat-view .occupant-monster:not([data-monster]) .monster-plane,
+.dungeon-container.flat-view .occupant-monster[data-monster=""] .monster-plane { background-image: url('/assets/gobelin2D.png'); }
+
+/* --- TUILES SPÉCIALES --- */
 .cell[data-type="TrapTile"] .face-floor { background-image: var(--tex-trap); animation: pulseTrap 2s infinite; }
 .cell[data-type="TrapTile"] .face-top { background-image: var(--tex-trap); }
 
@@ -551,17 +1037,13 @@ body {
 .cell[data-type="TreasureTile"] .face-left { background-image: var(--tex-treasure-top); }
 .cell[data-type="TreasureTile"] .face-right::before { background-image: var(--tex-treasure-top); }
 
-.dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-top {
-  transform: none;
-  filter: none;
-}
+.dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-top { transform: none; filter: none; }
 .dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-front,
 .dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-back,
 .dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-right,
-.dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-left {
-  display: none;
-}
+.dungeon-container:not(.flat-view) .cell[data-type="TreasureTile"] .face-left { display: none; }
 
+/* --- STYLE FLAT VIEW (2D) GLOBAL --- */
 .dungeon-container.flat-view {
   transform: scale3d(var(--zoom), var(--zoom), 1) !important;
   box-shadow: 0 0 50px rgba(0,0,0,0.5) !important;
@@ -576,11 +1058,9 @@ body {
 .dungeon-container.flat-view .face-back,
 .dungeon-container.flat-view .face-right,
 .dungeon-container.flat-view .face-left { display: none !important; }
+.dungeon-container.flat-view .billboard { transform: translate(-50%, -50%) scale(1) !important; }
 
-.dungeon-container.flat-view .billboard {
-  transform: translate(-50%, -50%) scale(1) !important;
-}
-
+/* Gestion affichage faces selon type */
 .cell .face-top, .cell .face-front, .cell .face-back, .cell .face-right, .cell .face-left { display: none; }
 .cell[data-type="WallTile"] .face-top, .cell[data-type="WallTile"] .face-front, .cell[data-type="WallTile"] .face-back, .cell[data-type="WallTile"] .face-right, .cell[data-type="WallTile"] .face-left { display: block; }
 .cell[data-type="WallTile"] .face-top { background-image: var(--tex-topwall); }
@@ -596,6 +1076,7 @@ body {
 .cell[data-type="EntryTile"] .face-right,
 .cell[data-type="EntryTile"] .face-left { display: block; }
 
+/* --- TOASTS & NOTIFICATIONS --- */
 .toast-container { position: fixed; top: 100px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 2000; pointer-events: none; }
 .toast {
   background: rgba(10, 10, 15, 0.95);
@@ -617,6 +1098,7 @@ body {
 @keyframes fadeOut { to { opacity: 0; transform: translateX(20px); } }
 @keyframes pulseTrap { 0% { filter: brightness(1); } 50% { filter: brightness(1.5) hue-rotate(-20deg); } 100% { filter: brightness(1); } }
 
+/* --- SCREEN OVERLAYS (DARK SOULS STYLE) --- */
 .ds-overlay {
   position: fixed;
   inset: 0;
@@ -680,7 +1162,30 @@ body {
   transform: translateY(0);
 }
 
+.damage-float {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  transform: translateX(-50%);
+  font-family: var(--font-header);
+  font-size: 12px;
+  color: #ff4d4d;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  opacity: 0;
+  animation: damageRise 0.9s ease-out forwards;
+  pointer-events: none;
+  z-index: 800;
+}
+.damage-float.hero { color: #ff4d4d; }
+.damage-float.monster { color: #ffb84d; }
 
+@keyframes damageRise {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.9); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -20px) scale(1.05); }
+}
+
+/* --- ACCUEIL --- */
 .home-body {
   background: url('/background2.jpg') no-repeat center center fixed;
   background-size: cover;
@@ -688,6 +1193,131 @@ body {
   display: flex; flex-direction: column; color: white;
 }
 .overlay { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.8)); z-index: 0; pointer-events: none; }
+.door-preview {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+  z-index: 50;
+}
+.door-preview.show {
+  opacity: 1;
+}
+.secret-trigger {
+  position: fixed;
+  right: 14px;
+  top: 14px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  opacity: 0.02;
+  z-index: 120;
+  cursor: pointer;
+}
+.secret-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.75);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 300;
+}
+.secret-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+.secret-video-wrap {
+  width: min(70vw, 900px);
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid rgba(255,255,255,0.2);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+.secret-video-wrap video {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.door-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  display: block;
+  perspective: 1200px;
+  background: rgba(0,0,0,0);
+  opacity: 0;
+  visibility: hidden;
+  transition: background 0.4s ease, opacity 0.3s ease;
+}
+.door-frame {
+  position: absolute;
+  inset: 0;
+  height: 100vh;
+  width: 100vw;
+  max-width: none;
+  max-height: none;
+}
+.door-panel {
+  position: relative;
+  top: 0;
+  width: auto;
+  height: 100%;
+  overflow: hidden;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  box-shadow: none;
+  transform-style: preserve-3d;
+  transition: transform 1.6s ease;
+}
+.door-panel.left {
+  position: absolute;
+  right: calc(50% - 20px);
+  left: auto;
+  aspect-ratio: 538 / 973;
+  transform-origin: left center;
+  background-image: url('/assets/door_left.png');
+}
+.door-panel.right {
+  position: absolute;
+  left: calc(50% - 20px);
+  right: auto;
+  aspect-ratio: 544 / 975;
+  transform-origin: right center;
+  background-image: url('/assets/door_right.png');
+}
+.door-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(212,175,55,0.2) 0%, rgba(0,0,0,0) 60%);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.door-overlay.open {
+  pointer-events: auto;
+  background: rgba(0,0,0,0.4);
+  opacity: 1;
+  visibility: visible;
+}
+.door-overlay.open .door-panel.left {
+  transform: rotateY(-80deg) translateX(-8%);
+}
+.door-overlay.open .door-panel.right {
+  transform: rotateY(80deg) translateX(8%);
+}
+.door-overlay.open .door-glow {
+  opacity: 1;
+}
 .navbar { position: relative; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 30px 50px; animation: fadeDown 1s ease-out; }
 .logo { font-family: 'Cinzel', serif; font-weight: 900; font-size: 24px; letter-spacing: 2px; color: var(--accent-gold); }
 .dot { color: var(--accent-blue); }

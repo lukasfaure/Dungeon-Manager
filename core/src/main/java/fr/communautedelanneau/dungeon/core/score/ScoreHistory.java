@@ -17,4 +17,9 @@ public class ScoreHistory {
     public int getTotalScore() {
         return summaries.stream().mapToInt(WaveSummary::score).sum();
     }
+
+    public WaveSummary getLastSummary() {
+        if (summaries.isEmpty()) return null;
+        return summaries.get(summaries.size() - 1);
+    }
 }

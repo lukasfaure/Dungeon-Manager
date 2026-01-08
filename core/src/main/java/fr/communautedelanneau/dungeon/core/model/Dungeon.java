@@ -46,9 +46,9 @@ public final class Dungeon {
     }
     
 
-    // 32x32 entrée en (0;0) et treasure en (31,31)
+    // 8x8 entrée en (0;0) et treasure en (7,7)
     public static Dungeon createDefault(){
-        return create(16,16, new Position(0, 0), new Position(15, 15));
+        return create(8,8, new Position(0, 0), new Position(7, 7));
     }
 
     public void updateGrid(Grid newGrid) {

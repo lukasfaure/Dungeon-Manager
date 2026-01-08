@@ -3,6 +3,11 @@ const state = {
   mode: "place",
   isDragging: false,
   dungeon: { width: 0, height: 0, rows: [] },
+  prevRows: [],
+  lastHeroes: [],
+  canEdit: true,
+  waveEmpty: true,
+  treasureReached: false,
   actionsSinceSync: 0,
   syncEvery: 25
 };
@@ -23,10 +28,40 @@ let suppressClick = false;
 let hoveredCell = null;
 let gamePaused = false;
 let endgameShown = false;
+let victoryShown = false;
+let heroesEverPresent = false;
+let lastHpMap = new Map();
+let lastHeroPositions = new Map();
+let combatVideoEnabled = true;
+let combatVideoActive = false;
+let lastDamageAt = 0;
+let editMusic = null;
+let waveMusic = null;
+let audioUnlocked = false;
+let musicVolume = 0.6;
+let sfxVolume = 0.8;
+let fightMusic = null;
+let failMusic = null;
+let winMusic = null;
+let spikeMusic = null;
+let trapPlaceMusic = null;
+let wallPlaceMusic = null;
+let portalPlaceMusic = null;
+let goldPlaceMusic = null;
+let nazgulPlaceMusic = null;
+let urukhaiPlaceMusic = null;
+let goblinPlaceMusic = null;
+let lastEditLockToastAt = 0;
 const AUTO_SPEEDS = [1200, 800, 500];
 const AUTO_SPEED_LABELS = ["x0.5", "x1", "x2"];
 let autoSpeedIndex = 1;
 let autoWaveInterval = AUTO_SPEEDS[autoSpeedIndex];
+const HERO_MAX_HP = { aragorn: 120, gandalf: 90, gimli: 170 };
+const MONSTER_STATS = {
+  goblin: { hp: 45, atk: 12, range: 1, cost: 15 },
+  urukhai: { hp: 120, atk: 28, range: 1, cost: 40 },
+  nazgul: { hp: 140, atk: 35, range: 2, cost: 70 }
+};
 
 function showToast(message, type = "info") {
   const container = document.getElementById("toast-container");
@@ -96,6 +131,7 @@ function createCellElement(x, y) {
   cell.id = `cell-${x}-${y}`;
   cell.dataset.x = String(x);
   cell.dataset.y = String(y);
+  cell.style.zIndex = String(y);
   cell.innerHTML = CELL_INNER_HTML;
   return cell;
 }
@@ -118,11 +154,7 @@ function applyCellFromSymbol(cell, sym) {
 
   if (sym === "M") {
     cell.dataset.type = "FloorTile";
-    if (container) {
-      const monster = document.createElement("div");
-      monster.className = "billboard occupant-monster";
-      container.appendChild(monster);
-    }
+    if (container) container.appendChild(buildMonsterElement());
     return;
   }
 
@@ -141,13 +173,17 @@ async function loadDungeon() {
     const res = await fetch("/api/dungeon");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    const prevWidth = state.dungeon.width;
+    const prevHeight = state.dungeon.height;
+    state.prevRows = state.dungeon.rows.slice();
     state.dungeon.width = data.width;
     state.dungeon.height = data.height;
     state.dungeon.rows = Array.isArray(data.rows) ? data.rows.slice() : [];
     state.dungeon.entry = data.entry || null;
     state.dungeon.treasure = data.treasure || null;
     const grid = document.getElementById("grid");
-    if (grid && grid.children.length === 0) {
+    const sizeChanged = prevWidth !== data.width || prevHeight !== data.height;
+    if (grid && (grid.children.length === 0 || sizeChanged)) {
       buildInitialGrid(data);
     } else {
       updateGridContent(data);
@@ -213,7 +249,7 @@ function updateSingleCellVisuals(x, y, type, sym) {
   if (sym === "H") {
     if (container) container.appendChild(buildHeroElement());
   } else if (sym === "M") {
-    if (container) container.innerHTML = '<div class="billboard occupant-monster"></div>';
+    if (container) container.appendChild(buildMonsterElement());
   }
 }
 
@@ -233,7 +269,38 @@ function buildHeroElement() {
   bb.appendChild(p1);
   bb.appendChild(p2);
   hero.appendChild(bb);
+  const hp = document.createElement("div");
+  hp.className = "hp-bar";
+  const hpFill = document.createElement("div");
+  hpFill.className = "hp-fill";
+  hp.appendChild(hpFill);
+  hero.appendChild(hp);
   return hero;
+}
+
+function buildMonsterElement() {
+  const monster = document.createElement("div");
+  monster.className = "occupant-monster";
+
+  const bb = document.createElement("div");
+  bb.className = "monster-billboard";
+
+  const p1 = document.createElement("div");
+  p1.className = "monster-plane plane-a";
+
+  const p2 = document.createElement("div");
+  p2.className = "monster-plane plane-b";
+
+  bb.appendChild(p1);
+  bb.appendChild(p2);
+  monster.appendChild(bb);
+  const hp = document.createElement("div");
+  hp.className = "hp-bar";
+  const hpFill = document.createElement("div");
+  hpFill.className = "hp-fill";
+  hp.appendChild(hpFill);
+  monster.appendChild(hp);
+  return monster;
 }
 
 function getSymbolFromClass(cls) {
@@ -273,6 +340,10 @@ async function refreshNow() {
 
 async function sendAction(x, y, isDelete = false) {
   if (gamePaused) return;
+  if (!state.canEdit) {
+    showEditLocked();
+    return;
+  }
   if (!isDelete && state.selectedTile === "Monster") {
     await sendMonster(x, y);
     return;
@@ -304,6 +375,7 @@ async function sendAction(x, y, isDelete = false) {
       (isDelete ? "." : tileToSymbol(state.selectedTile));
 
     patchCell(x, y, sym);
+    if (!isDelete) playPlaceSound(state.selectedTile);
 
     if (needsFullRefresh(isDelete)) {
       refreshNow();
@@ -323,6 +395,10 @@ async function sendAction(x, y, isDelete = false) {
 
 async function sendMonster(x, y) {
   if (gamePaused) return;
+  if (!state.canEdit) {
+    showEditLocked();
+    return;
+  }
   const monsterType = document.getElementById("monsterType")?.value || "goblin";
   try {
     const res = await fetch("/api/monsters", {
@@ -337,6 +413,7 @@ async function sendMonster(x, y) {
       return;
     }
     log(`POST [${x},${y}] : OK`);
+    playMonsterPlaceSound(monsterType);
     await loadDungeon();
   } catch (e) {
     log("Erreur réseau");
@@ -362,12 +439,29 @@ function snapZoom() {
 function applyZoom() {
   const container = document.querySelector(".dungeon-container");
   if (!container) return;
+  if (container.classList.contains("flat-view")) {
+    const size = TILE_BASE * zoomLevel;
+    container.style.setProperty("--s", `${size}px`);
+    container.style.setProperty("--h", `${size}px`);
+    container.style.setProperty("--zoom", "1");
+    return;
+  }
   const scale = zoomLevel / baseZoom;
   container.style.setProperty("--zoom", String(scale));
 }
 
 function bindEvents() {
+  document.querySelectorAll(".hud-top, .hud-right, .hud-bottom").forEach(el => {
+    el.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+    }, true);
+  });
+  document.getElementById("settingsPanel")?.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+  }, true);
+
   document.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".hud-top, .hud-right, .hud-bottom, .settings-panel")) return;
     if (e.button !== 0) return;
     const cell = getCellFromEvent(e);
     if (!cell) return;
@@ -380,8 +474,12 @@ function bindEvents() {
   document.getElementById("modeRemove")?.addEventListener("click", () => setMode("remove"));
 
   document.querySelectorAll(".btn-tile").forEach(btn => {
-    btn.addEventListener("click", () => setSelectedTile(btn.dataset.tile));
+    btn.addEventListener("click", () => {
+      if (!btn.dataset.tile) return;
+      setSelectedTile(btn.dataset.tile);
+    });
   });
+  document.getElementById("monsterType")?.addEventListener("change", updateMonsterStatsUI);
 
   document.getElementById("reload")?.addEventListener("click", loadDungeon);
   document.getElementById("resetGame")?.addEventListener("click", async () => {
@@ -400,8 +498,16 @@ function bindEvents() {
       }
       setAutoWave(false);
       endgameShown = false;
+      victoryShown = false;
+      heroesEverPresent = false;
+      lastHpMap = new Map();
+      lastHeroPositions = new Map();
       gamePaused = false;
-      hideEndgameOverlay();
+      hideOverlays();
+      stopCombatVideo();
+      stopFightMusic();
+      if (winMusic) winMusic.pause();
+      if (failMusic) failMusic.pause();
       showToast(result.message, "success");
       await loadDungeon();
     } catch (e) {
@@ -425,9 +531,9 @@ function bindEvents() {
     snapZoom();
   });
 
-  document.getElementById("waveStart")?.addEventListener("click", async () => {
+  document.getElementById("expandDungeon")?.addEventListener("click", async () => {
     try {
-      const res = await fetch("/api/wave/start", { method: "POST" });
+      const res = await fetch("/api/dungeon/expand", { method: "POST" });
       const result = await res.json();
       if (!result.success) {
         showToast(result.message || "Action impossible", "error");
@@ -441,8 +547,131 @@ function bindEvents() {
     }
   });
 
+  document.getElementById("saveGame")?.addEventListener("click", async () => {
+    const input = document.getElementById("saveName");
+    const name = input?.value.trim() || "";
+    if (!name) {
+      showToast("Nom de sauvegarde requis", "error");
+      return;
+    }
+    try {
+      const res = await fetch("/api/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name })
+      });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Sauvegarde impossible", "error");
+        return;
+      }
+      showToast(result.message || "Sauvegarde créée", "success");
+      await loadSaveList();
+    } catch (e) {
+      showToast("Erreur réseau", "error");
+      console.error(e);
+    }
+  });
+
+  document.getElementById("loadGame")?.addEventListener("click", async () => {
+    const input = document.getElementById("saveName");
+    const list = document.getElementById("saveList");
+    const name = list?.value || input?.value.trim() || "";
+    if (!state.canEdit) {
+      showToast("Impossible de charger pendant une vague", "error");
+      return;
+    }
+    if (!name) {
+      showToast("Nom de sauvegarde requis", "error");
+      return;
+    }
+    try {
+      const res = await fetch("/api/load", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name })
+      });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Chargement impossible", "error");
+        return;
+      }
+      showToast(result.message || "Sauvegarde chargée", "success");
+      heroesEverPresent = false;
+      lastHpMap = new Map();
+      lastHeroPositions = new Map();
+      hideOverlays();
+      victoryShown = false;
+      endgameShown = false;
+      gamePaused = false;
+      stopCombatVideo();
+      playDoorAnimation();
+      await loadDungeon();
+      await loadSaveList();
+    } catch (e) {
+      showToast("Erreur réseau", "error");
+      console.error(e);
+    }
+  });
+
+  document.getElementById("waveStart")?.addEventListener("click", async () => {
+    try {
+      const res = await fetch("/api/wave/start", { method: "POST" });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Action impossible", "error");
+        return;
+      }
+      if (waveMusic) {
+        if (editMusic) editMusic.pause();
+        waveMusic.currentTime = 0;
+        if (audioUnlocked) waveMusic.muted = false;
+        waveMusic.play().catch(() => {});
+        waveMusic.onended = () => {
+          if (editMusic) editMusic.play().catch(() => {});
+        };
+      }
+      victoryShown = false;
+      endgameShown = false;
+      heroesEverPresent = false;
+      lastHpMap = new Map();
+      lastHeroPositions = new Map();
+      state.waveEmpty = false;
+      showWaveBanner("Vague lancée");
+      showToast(result.message, "success");
+      await loadDungeon();
+    } catch (e) {
+      showToast("Erreur réseau", "error");
+      console.error(e);
+    }
+  });
+
   document.getElementById("waveNext")?.addEventListener("click", async () => {
+    showWaveBanner("Tour suivant");
     await triggerWaveNext(false);
+  });
+
+  document.getElementById("waveAbort")?.addEventListener("click", async () => {
+    try {
+      const res = await fetch("/api/wave/abort", { method: "POST" });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Action impossible", "error");
+        return;
+      }
+      showToast(result.message, "success");
+      endgameShown = false;
+      victoryShown = false;
+      showEndgameOverlay("ABANDON", "La vague a été abandonnée");
+      stopCombatVideo();
+      stopFightMusic();
+      if (waveMusic) waveMusic.pause();
+      if (editMusic) editMusic.play().catch(() => {});
+      await loadDungeon();
+    } catch (e) {
+      showToast("Erreur réseau", "error");
+      console.error(e);
+    }
   });
 
   document.getElementById("waveAuto")?.addEventListener("click", () => {
@@ -453,9 +682,225 @@ function bindEvents() {
     setAutoWaveSpeed((autoSpeedIndex + 1) % AUTO_SPEEDS.length);
   });
 
-  document.getElementById("endgameOverlay")?.addEventListener("click", () => {
-    hideEndgameOverlay();
+  document.getElementById("heroStrategy")?.addEventListener("change", async (e) => {
+    const value = e.target.value;
+    try {
+      const res = await fetch("/api/strategy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: value })
+      });
+      const result = await res.json();
+      if (!result.success) {
+        showToast(result.message || "Action impossible", "error");
+        await loadStrategy();
+        return;
+      }
+      showToast(result.message, "success");
+    } catch (err) {
+      showToast("Erreur réseau", "error");
+      console.error(err);
+    }
   });
+
+  document.getElementById("endgameOverlay")?.addEventListener("click", () => hideOverlays());
+  document.getElementById("victoryOverlay")?.addEventListener("click", () => hideOverlays());
+  const secretTrigger = document.getElementById("secretTrigger");
+  const secretOverlay = document.getElementById("secretOverlay");
+  const secretVideo = document.getElementById("secretVideo");
+  editMusic = document.getElementById("editMusic");
+  waveMusic = document.getElementById("waveMusic");
+  fightMusic = document.getElementById("fightMusic");
+  failMusic = document.getElementById("failMusic");
+  winMusic = document.getElementById("winMusic");
+  spikeMusic = document.getElementById("spikeMusic");
+  trapPlaceMusic = document.getElementById("trapPlaceMusic");
+  wallPlaceMusic = document.getElementById("wallPlaceMusic");
+  portalPlaceMusic = document.getElementById("portalPlaceMusic");
+  goldPlaceMusic = document.getElementById("goldPlaceMusic");
+  nazgulPlaceMusic = document.getElementById("nazgulPlaceMusic");
+  urukhaiPlaceMusic = document.getElementById("urukhaiPlaceMusic");
+  goblinPlaceMusic = document.getElementById("goblinPlaceMusic");
+  const combatToggle = document.getElementById("combatVideoToggle");
+  const settingsPanel = document.getElementById("settingsPanel");
+  const openSettings = document.getElementById("openSettings");
+  const closeSettings = document.getElementById("closeSettings");
+  const musicSlider = document.getElementById("musicVolume");
+  const sfxSlider = document.getElementById("sfxVolume");
+  const musicValue = document.getElementById("musicValue");
+  const sfxValue = document.getElementById("sfxValue");
+  if (secretTrigger && secretOverlay && secretVideo) {
+    secretTrigger.addEventListener("click", () => {
+      secretOverlay.classList.add("show");
+      secretOverlay.setAttribute("aria-hidden", "false");
+      secretVideo.currentTime = 0;
+      secretVideo.play();
+    });
+    secretOverlay.addEventListener("click", () => {
+      secretOverlay.classList.remove("show");
+      secretOverlay.setAttribute("aria-hidden", "true");
+      secretVideo.pause();
+    });
+  }
+  if (combatToggle) {
+    combatToggle.addEventListener("change", () => {
+      combatVideoEnabled = combatToggle.checked;
+      if (!combatVideoEnabled) stopCombatVideo();
+    });
+  }
+  if (openSettings && settingsPanel) {
+    openSettings.addEventListener("click", () => {
+      settingsPanel.classList.add("show");
+      settingsPanel.setAttribute("aria-hidden", "false");
+    });
+  }
+  if (closeSettings && settingsPanel) {
+    closeSettings.addEventListener("click", () => {
+      settingsPanel.classList.remove("show");
+      settingsPanel.setAttribute("aria-hidden", "true");
+    });
+  }
+  if (settingsPanel) {
+    settingsPanel.addEventListener("click", (e) => {
+      if (e.target === settingsPanel) {
+        settingsPanel.classList.remove("show");
+        settingsPanel.setAttribute("aria-hidden", "true");
+      }
+    });
+  }
+  if (musicSlider) {
+    musicSlider.value = String(Math.round(musicVolume * 100));
+    if (musicValue) musicValue.textContent = `${musicSlider.value}%`;
+    musicSlider.addEventListener("input", () => {
+      musicVolume = Number(musicSlider.value) / 100;
+      if (musicValue) musicValue.textContent = `${musicSlider.value}%`;
+      applyAudioVolumes();
+    });
+  }
+  if (sfxSlider) {
+    sfxSlider.value = String(Math.round(sfxVolume * 100));
+    if (sfxValue) sfxValue.textContent = `${sfxSlider.value}%`;
+    sfxSlider.addEventListener("input", () => {
+      sfxVolume = Number(sfxSlider.value) / 100;
+      if (sfxValue) sfxValue.textContent = `${sfxSlider.value}%`;
+      applyAudioVolumes();
+    });
+  }
+  applyAudioVolumes();
+
+  if (editMusic) {
+    editMusic.muted = true;
+    editMusic.volume = musicVolume;
+    editMusic.play().catch(() => {});
+  }
+  if (waveMusic) {
+    waveMusic.muted = true;
+    waveMusic.volume = musicVolume;
+  }
+  if (fightMusic) {
+    fightMusic.muted = true;
+    fightMusic.volume = sfxVolume;
+  }
+  if (failMusic) {
+    failMusic.muted = true;
+    failMusic.volume = sfxVolume;
+  }
+  if (winMusic) {
+    winMusic.muted = true;
+    winMusic.volume = sfxVolume;
+  }
+  if (spikeMusic) {
+    spikeMusic.muted = true;
+    spikeMusic.volume = sfxVolume;
+  }
+  if (trapPlaceMusic) {
+    trapPlaceMusic.muted = true;
+    trapPlaceMusic.volume = sfxVolume;
+  }
+  if (wallPlaceMusic) {
+    wallPlaceMusic.muted = true;
+    wallPlaceMusic.volume = sfxVolume;
+  }
+  if (portalPlaceMusic) {
+    portalPlaceMusic.muted = true;
+    portalPlaceMusic.volume = sfxVolume;
+  }
+  if (goldPlaceMusic) {
+    goldPlaceMusic.muted = true;
+    goldPlaceMusic.volume = sfxVolume;
+  }
+  if (nazgulPlaceMusic) {
+    nazgulPlaceMusic.muted = true;
+    nazgulPlaceMusic.volume = sfxVolume;
+  }
+  if (urukhaiPlaceMusic) {
+    urukhaiPlaceMusic.muted = true;
+    urukhaiPlaceMusic.volume = sfxVolume;
+  }
+  if (goblinPlaceMusic) {
+    goblinPlaceMusic.muted = true;
+    goblinPlaceMusic.volume = sfxVolume;
+  }
+  if (secretVideo) secretVideo.volume = sfxVolume;
+  const unlockAudio = () => {
+    audioUnlocked = true;
+    if (editMusic) {
+      editMusic.muted = false;
+      editMusic.volume = musicVolume;
+      editMusic.play().catch(() => {});
+    }
+    if (waveMusic) {
+      waveMusic.muted = false;
+      waveMusic.volume = musicVolume;
+    }
+    if (fightMusic) {
+      fightMusic.muted = false;
+      fightMusic.volume = sfxVolume;
+    }
+    if (failMusic) {
+      failMusic.muted = false;
+      failMusic.volume = sfxVolume;
+    }
+    if (winMusic) {
+      winMusic.muted = false;
+      winMusic.volume = sfxVolume;
+    }
+    if (spikeMusic) {
+      spikeMusic.muted = false;
+      spikeMusic.volume = sfxVolume;
+    }
+    if (trapPlaceMusic) {
+      trapPlaceMusic.muted = false;
+      trapPlaceMusic.volume = sfxVolume;
+    }
+    if (wallPlaceMusic) {
+      wallPlaceMusic.muted = false;
+      wallPlaceMusic.volume = sfxVolume;
+    }
+    if (portalPlaceMusic) {
+      portalPlaceMusic.muted = false;
+      portalPlaceMusic.volume = sfxVolume;
+    }
+    if (goldPlaceMusic) {
+      goldPlaceMusic.muted = false;
+      goldPlaceMusic.volume = sfxVolume;
+    }
+    if (nazgulPlaceMusic) {
+      nazgulPlaceMusic.muted = false;
+      nazgulPlaceMusic.volume = sfxVolume;
+    }
+    if (urukhaiPlaceMusic) {
+      urukhaiPlaceMusic.muted = false;
+      urukhaiPlaceMusic.volume = sfxVolume;
+    }
+    if (goblinPlaceMusic) {
+      goblinPlaceMusic.muted = false;
+      goblinPlaceMusic.volume = sfxVolume;
+    }
+    if (secretVideo) secretVideo.volume = sfxVolume;
+    window.removeEventListener("pointerdown", unlockAudio);
+  };
+  window.addEventListener("pointerdown", unlockAudio, { once: true });
 
   const btn3d = document.getElementById("toggle3D");
   if (btn3d) {
@@ -555,6 +1000,10 @@ function startPainting(cell, pointerId) {
 
 function handleCellAction(cell, mode) {
   if (gamePaused) return;
+  if (!state.canEdit) {
+    showEditLocked();
+    return;
+  }
   const id = cell.id || `${cell.dataset.x}-${cell.dataset.y}`;
   if (id === lastPaintedId) return;
   lastPaintedId = id;
@@ -568,8 +1017,11 @@ function handleCellAction(cell, mode) {
 window.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   loadDungeon();
+  loadSaveList();
+  loadStrategy();
   snapZoom();
   setAutoWaveSpeed(autoSpeedIndex);
+  updateMonsterStatsUI();
 });
 
 async function refreshStatus() {
@@ -581,6 +1033,8 @@ async function updateStatusPanel() {
   const waveEl = document.getElementById("waveStatus");
   const heroEl = document.getElementById("heroList");
   const monsterEl = document.getElementById("monsterList");
+  const waveScoreEl = document.getElementById("waveScore");
+  const totalScoreEl = document.getElementById("totalScore");
   if (!budgetEl || !waveEl || !heroEl || !monsterEl) return;
   try {
     const res = await fetch("/api/status");
@@ -589,41 +1043,396 @@ async function updateStatusPanel() {
     budgetEl.textContent = String(data.budget);
     const empty = data.empty ? "Terminée" : "En cours";
     waveEl.textContent = `Niv ${data.level} (${data.waiting}) • ${empty}`;
-    heroEl.textContent = formatActors(data.heroes);
-    monsterEl.textContent = formatActors(data.monsters);
+    heroEl.innerHTML = formatActors(data.heroes, "hero");
+    monsterEl.innerHTML = formatActors(data.monsters, "monster");
+    state.treasureReached = !!data.treasureReached;
+    if (state.treasureReached && !endgameShown) {
+      showEndgameOverlay("TRÉSOR PILLÉ", "Les héros ont atteint la relique");
+    }
+    if (waveScoreEl) waveScoreEl.textContent = String(data.lastScore ?? 0);
+    if (totalScoreEl) totalScoreEl.textContent = String(data.totalScore ?? 0);
+    updateEditLockState(data.editing !== false);
+    if (state.waveEmpty === false && data.empty === true) {
+      const lastScore = Number.isFinite(data.lastScore) ? data.lastScore : 0;
+      const totalScore = Number.isFinite(data.totalScore) ? data.totalScore : lastScore;
+      showWaveBanner(`Score vague: ${lastScore} • Total: ${totalScore}`);
+      showToast(`Score de vague: ${lastScore}`, "success");
+    }
+    state.waveEmpty = !!data.empty;
+    state.lastHeroes = Array.isArray(data.heroes) ? data.heroes.slice() : [];
+    if (data.empty && editMusic) {
+      if (waveMusic && !waveMusic.paused) waveMusic.pause();
+      editMusic.play().catch(() => {});
+    }
     checkTreasureCaptured(data.heroes);
-    renderHeroes(data.heroes);
+    renderHeroes(data.heroes, data.monsters);
+    renderMonsters(data.monsters);
+    updateDamageEffects(data.heroes, data.monsters);
+    detectTrapTriggers(data.heroes);
+    checkHeroesDefeated(data.heroes);
   } catch (e) {
     budgetEl.textContent = "—";
     waveEl.textContent = "—";
-    heroEl.textContent = "—";
-    monsterEl.textContent = "—";
+    heroEl.innerHTML = formatActors([], "hero");
+    monsterEl.innerHTML = formatActors([], "monster");
+    if (waveScoreEl) waveScoreEl.textContent = "—";
+    if (totalScoreEl) totalScoreEl.textContent = "—";
   }
 }
 
-function formatActors(list) {
-  if (!Array.isArray(list) || list.length === 0) return "—";
-  return list
-    .map(actor => `${actor.type} [${actor.hp}hp] @ ${actor.x},${actor.y}`)
-    .join("\n");
+async function loadSaveList() {
+  const list = document.getElementById("saveList");
+  if (!list) return;
+  try {
+    const res = await fetch("/api/saves");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const saves = await res.json();
+    list.innerHTML = "";
+    if (Array.isArray(saves) && saves.length > 0) {
+      for (const name of saves) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        list.appendChild(opt);
+      }
+    } else {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "Aucune sauvegarde";
+      list.appendChild(opt);
+    }
+  } catch (e) {
+    list.innerHTML = "";
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "Erreur de chargement";
+    list.appendChild(opt);
+  }
 }
 
-function renderHeroes(heroes) {
-  const heroMap = new Map();
-  if (Array.isArray(heroes)) {
-    for (const hero of heroes) {
-      heroMap.set(`${hero.x},${hero.y}`, hero.type);
+function updateEditLockState(canEdit) {
+  state.canEdit = !!canEdit;
+  document.body.classList.toggle("editing-locked", !state.canEdit);
+  const controls = document.querySelectorAll(
+    ".btn-tile, #modePlace, #modeRemove, #monsterType, #monsterPreview, #expandDungeon"
+  );
+  controls.forEach(el => {
+    if ("disabled" in el) el.disabled = !state.canEdit;
+  });
+  const waveAbort = document.getElementById("waveAbort");
+  if (waveAbort) waveAbort.disabled = state.canEdit;
+  const strategySelect = document.getElementById("heroStrategy");
+  if (strategySelect) strategySelect.disabled = !state.canEdit;
+  if (state.canEdit && autoWaveTimer) {
+    setAutoWave(false);
+  }
+}
+
+function showEditLocked() {
+  const now = Date.now();
+  if (now - lastEditLockToastAt < 1200) return;
+  lastEditLockToastAt = now;
+  showToast("Impossible de modifier pendant une vague", "error");
+}
+
+function playDoorAnimation() {
+  const overlay = document.getElementById("doorOverlay");
+  if (!overlay) return;
+  overlay.classList.add("open");
+  overlay.setAttribute("aria-hidden", "false");
+  const doorSound = document.getElementById("doorSound");
+  if (doorSound) {
+    doorSound.currentTime = 0;
+    doorSound.play().catch(() => {});
+  }
+  window.setTimeout(() => {
+    overlay.classList.remove("open");
+    overlay.setAttribute("aria-hidden", "true");
+  }, 1800);
+}
+
+function ensureEditingMode() {
+  if (state.canEdit) return;
+  fetch("/api/wave/abort", { method: "POST" })
+    .then(() => loadDungeon())
+    .catch(() => {});
+}
+
+async function loadStrategy() {
+  const select = document.getElementById("heroStrategy");
+  if (!select) return;
+  try {
+    const res = await fetch("/api/strategy");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (data && data.name) {
+      select.value = data.name;
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function formatActors(list, kind) {
+  if (!Array.isArray(list) || list.length === 0) {
+    return `<div class="roster-empty">—</div>`;
+  }
+  return list
+    .map(actor => {
+      const maxHp = kind === "hero"
+        ? (HERO_MAX_HP[actor.type] || 100)
+        : (MONSTER_STATS[actor.type]?.hp || 100);
+      const pct = Math.max(0, Math.min(100, Math.round((actor.hp / maxHp) * 100)));
+      return `
+        <div class="roster-item" data-type="${actor.type}">
+          <div class="roster-icon"></div>
+          <div class="roster-info">
+            <div class="roster-name">${actor.type}</div>
+            <div class="roster-hp">
+              <div class="roster-hp-fill" style="width:${pct}%"></div>
+            </div>
+          </div>
+          <div class="roster-meta">${actor.hp}hp</div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function renderHeroes(heroes, monsters) {
+  const monsterPositions = new Set();
+  const monsterList = Array.isArray(monsters) ? monsters : [];
+  if (Array.isArray(monsters)) {
+    for (const monster of monsters) {
+      monsterPositions.add(`${monster.x},${monster.y}`);
     }
   }
 
-  document.querySelectorAll(".occupant-hero").forEach(el => {
-    const cell = el.closest(".cell");
-    if (!cell) return;
-    const key = `${cell.dataset.x},${cell.dataset.y}`;
-    const type = heroMap.get(key);
-    if (type) el.dataset.hero = type;
-    else el.dataset.hero = "";
+  document.querySelectorAll(".cell[data-combat]")?.forEach(cell => {
+    cell.removeAttribute("data-combat");
   });
+
+  const heroList = Array.isArray(heroes) ? heroes : [];
+  const displayHeroes = new Map();
+  let hasCombat = false;
+
+  for (const hero of heroList) {
+    const posKey = `${hero.x},${hero.y}`;
+    let displayKey = posKey;
+    if (monsterPositions.has(posKey)) {
+      const prev = lastHeroPositions.get(hero.type);
+      if (prev) displayKey = `${prev.x},${prev.y}`;
+      const combatCell = document.getElementById(`cell-${hero.x}-${hero.y}`);
+      if (combatCell) combatCell.dataset.combat = "true";
+      hasCombat = true;
+    } else {
+      for (const monster of monsterList) {
+        const range = MONSTER_STATS[monster.type]?.range ?? 1;
+        const dist = Math.abs(hero.x - monster.x) + Math.abs(hero.y - monster.y);
+        if (dist <= range) {
+          const combatCell = document.getElementById(`cell-${hero.x}-${hero.y}`);
+          if (combatCell) combatCell.dataset.combat = "true";
+          hasCombat = true;
+          break;
+        }
+      }
+    }
+    displayHeroes.set(displayKey, hero);
+    lastHeroPositions.set(hero.type, { x: hero.x, y: hero.y });
+  }
+
+  document.querySelectorAll(".occupant-hero").forEach(el => el.remove());
+
+  for (const [posKey, hero] of displayHeroes) {
+    const [x, y] = posKey.split(",").map(Number);
+    const cell = document.getElementById(`cell-${x}-${y}`);
+    if (!cell) continue;
+    const container = cell.querySelector(".occupant-container");
+    if (!container) continue;
+    const el = buildHeroElement();
+    el.dataset.hero = hero.type;
+    const maxHp = HERO_MAX_HP[hero.type] || 100;
+    const pct = Math.max(0, Math.min(100, Math.round((hero.hp / maxHp) * 100)));
+    el.style.setProperty("--hp", `${pct}%`);
+    container.appendChild(el);
+  }
+
+  updateCombatState(hasCombat);
+}
+
+function renderMonsters(monsters) {
+  const monsterList = Array.isArray(monsters) ? monsters : [];
+  document.querySelectorAll(".occupant-monster").forEach(el => el.remove());
+
+  for (const monster of monsterList) {
+    const cell = document.getElementById(`cell-${monster.x}-${monster.y}`);
+    if (!cell) continue;
+    const container = cell.querySelector(".occupant-container");
+    if (!container) continue;
+    const el = buildMonsterElement();
+    el.dataset.monster = monster.type;
+    const maxHp = MONSTER_STATS[monster.type]?.hp || 100;
+    const pct = Math.max(0, Math.min(100, Math.round((monster.hp / maxHp) * 100)));
+    el.style.setProperty("--hp", `${pct}%`);
+    container.appendChild(el);
+  }
+}
+
+function updateCombatState(active) {
+  const recentDamage = Date.now() - lastDamageAt < 1200;
+  if (!state.canEdit && (active || recentDamage)) {
+    if (combatVideoEnabled) playCombatVideo();
+    playFightMusic();
+  } else {
+    stopCombatVideo();
+    stopFightMusic();
+  }
+}
+
+function playCombatVideo() {
+  if (combatVideoActive) return;
+  const secretOverlay = document.getElementById("secretOverlay");
+  const secretVideo = document.getElementById("secretVideo");
+  if (!secretOverlay || !secretVideo) return;
+  combatVideoActive = true;
+  secretOverlay.classList.add("show");
+  secretOverlay.setAttribute("aria-hidden", "false");
+  secretVideo.currentTime = 0;
+  secretVideo.volume = sfxVolume;
+  secretVideo.muted = false;
+  secretVideo.play();
+}
+
+function stopCombatVideo() {
+  if (!combatVideoActive) return;
+  const secretOverlay = document.getElementById("secretOverlay");
+  const secretVideo = document.getElementById("secretVideo");
+  if (secretVideo) secretVideo.pause();
+  if (secretOverlay) {
+    secretOverlay.classList.remove("show");
+    secretOverlay.setAttribute("aria-hidden", "true");
+  }
+  combatVideoActive = false;
+}
+
+function playFightMusic() {
+  if (!fightMusic) return;
+  if (audioUnlocked) fightMusic.muted = false;
+  fightMusic.volume = sfxVolume;
+  if (fightMusic.paused) {
+    fightMusic.currentTime = 0;
+    fightMusic.play().catch(() => {});
+  }
+}
+
+function stopFightMusic() {
+  if (!fightMusic) return;
+  fightMusic.pause();
+  fightMusic.currentTime = 0;
+}
+
+function playPlaceSound(tileType) {
+  const soundMap = {
+    TrapTile: trapPlaceMusic,
+    WallTile: wallPlaceMusic,
+    EntryTile: portalPlaceMusic,
+    TreasureTile: goldPlaceMusic
+  };
+  const sound = soundMap[tileType];
+  if (!sound) return;
+  if (audioUnlocked) sound.muted = false;
+  sound.currentTime = 0;
+  sound.volume = sfxVolume;
+  sound.play().catch(() => {});
+}
+
+function playMonsterPlaceSound(monsterType) {
+  const soundMap = {
+    goblin: goblinPlaceMusic,
+    urukhai: urukhaiPlaceMusic,
+    nazgul: nazgulPlaceMusic
+  };
+  const sound = soundMap[monsterType];
+  if (!sound) return;
+  if (audioUnlocked) sound.muted = false;
+  sound.currentTime = 0;
+  sound.volume = sfxVolume;
+  sound.play().catch(() => {});
+}
+
+function applyAudioVolumes() {
+  if (editMusic) editMusic.volume = musicVolume;
+  if (waveMusic) waveMusic.volume = musicVolume;
+  const secretVideo = document.getElementById("secretVideo");
+  if (secretVideo) secretVideo.volume = sfxVolume;
+  if (fightMusic) fightMusic.volume = sfxVolume;
+  if (failMusic) failMusic.volume = sfxVolume;
+  if (winMusic) winMusic.volume = sfxVolume;
+  if (spikeMusic) spikeMusic.volume = sfxVolume;
+  if (trapPlaceMusic) trapPlaceMusic.volume = sfxVolume;
+  if (wallPlaceMusic) wallPlaceMusic.volume = sfxVolume;
+  if (portalPlaceMusic) portalPlaceMusic.volume = sfxVolume;
+  if (goldPlaceMusic) goldPlaceMusic.volume = sfxVolume;
+  if (nazgulPlaceMusic) nazgulPlaceMusic.volume = sfxVolume;
+  if (urukhaiPlaceMusic) urukhaiPlaceMusic.volume = sfxVolume;
+  if (goblinPlaceMusic) goblinPlaceMusic.volume = sfxVolume;
+}
+
+function updateDamageEffects(heroes, monsters) {
+  const current = new Map();
+  let damageDetected = false;
+  const applyActors = (actors, kind) => {
+    if (!Array.isArray(actors)) return;
+    actors.forEach((actor, index) => {
+      const key = `${kind}:${actor.type}:${index}`;
+      current.set(key, actor.hp);
+      const prev = lastHpMap.get(key);
+      if (typeof prev === "number" && actor.hp < prev) {
+        spawnDamage(actor.x, actor.y, prev - actor.hp, kind);
+        damageDetected = true;
+      }
+    });
+  };
+  applyActors(heroes, "hero");
+  applyActors(monsters, "monster");
+  lastHpMap = current;
+  if (damageDetected) {
+    lastDamageAt = Date.now();
+  }
+}
+
+function spawnDamage(x, y, amount, kind) {
+  const cell = document.getElementById(`cell-${x}-${y}`);
+  if (!cell) return;
+  const dmg = document.createElement("div");
+  dmg.className = `damage-float ${kind}`;
+  dmg.textContent = `-${amount}`;
+  cell.appendChild(dmg);
+  setTimeout(() => dmg.remove(), 900);
+}
+
+function updateMonsterStatsUI() {
+  const type = document.getElementById("monsterType")?.value || "goblin";
+  const stats = MONSTER_STATS[type] || { hp: "—", atk: "—", range: "—", cost: "—" };
+  const hpEl = document.getElementById("monsterHp");
+  const atkEl = document.getElementById("monsterAtk");
+  const rangeEl = document.getElementById("monsterRange");
+  const costEl = document.getElementById("monsterCost");
+  const previewEl = document.getElementById("monsterPreview");
+  if (hpEl) hpEl.textContent = stats.hp;
+  if (atkEl) atkEl.textContent = stats.atk;
+  if (rangeEl) rangeEl.textContent = stats.range;
+  if (costEl) costEl.textContent = stats.cost === "—" ? "—" : `${stats.cost}g`;
+  if (previewEl) previewEl.dataset.monster = type;
+}
+
+function checkHeroesDefeated(heroes) {
+  if (endgameShown || victoryShown) return;
+  if (state.treasureReached) return;
+  if (Array.isArray(heroes) && heroes.length > 0) heroesEverPresent = true;
+  if (heroesEverPresent && Array.isArray(heroes) && heroes.length === 0) {
+    showVictoryOverlay("VICTOIRE", "Tous les héros sont tombés");
+  }
 }
 
 function setAutoWave(enabled) {
@@ -661,13 +1470,29 @@ async function triggerWaveNext(silent) {
   if (gamePaused) return;
   try {
     const res = await fetch("/api/wave/next", { method: "POST" });
+    const contentType = res.headers.get("content-type") || "";
+    if (!res.ok) {
+      const text = await res.text();
+      if (!silent) showToast(text || "Erreur serveur", "error");
+      return;
+    }
+    if (!contentType.includes("application/json")) {
+      const text = await res.text();
+      if (!silent) showToast(text || "Réponse invalide", "error");
+      return;
+    }
     const result = await res.json();
     if (!result.success) {
       if (!silent) showToast(result.message || "Action impossible", "error");
       return;
     }
-    if (result.message && result.message.includes("VICTOIRE")) {
-      showEndgameOverlay("TRÉSOR PILLÉ", "Les héros ont atteint la relique");
+    if (result.message) {
+      const upper = result.message.toUpperCase();
+      if (upper.includes("TRESOR") || upper.includes("TRÉSOR") || upper.includes("PILL")) {
+        showEndgameOverlay("TRÉSOR PILLÉ", "Les héros ont atteint la relique");
+      } else if ((upper.includes("HERO") || upper.includes("HÉRO")) && upper.includes("TOMB")) {
+        showVictoryOverlay("VICTOIRE", "Tous les héros sont tombés");
+      }
     }
     if (!silent) showToast(result.message, "info");
     await loadDungeon();
@@ -678,22 +1503,84 @@ async function triggerWaveNext(silent) {
 }
 
 function showEndgameOverlay(title, subtitle) {
-  const overlay = document.getElementById("endgameOverlay");
-  if (!overlay || endgameShown) return;
+  if (endgameShown) return;
+  showOverlay("endgameOverlay", title, subtitle);
+  endgameShown = true;
+  playFailSound();
+  if (waveMusic) waveMusic.pause();
+  stopFightMusic();
+  if (editMusic) editMusic.play().catch(() => {});
+  ensureEditingMode();
+}
+
+function showVictoryOverlay(title, subtitle) {
+  if (victoryShown) return;
+  showOverlay("victoryOverlay", title, subtitle);
+  victoryShown = true;
+  playWinSound();
+  if (waveMusic) waveMusic.pause();
+  stopFightMusic();
+  if (editMusic) editMusic.play().catch(() => {});
+  ensureEditingMode();
+}
+
+function playFailSound() {
+  if (!failMusic) return;
+  if (audioUnlocked) failMusic.muted = false;
+  failMusic.currentTime = 0;
+  failMusic.volume = sfxVolume;
+  failMusic.play().catch(() => {});
+}
+
+function playWinSound() {
+  if (!winMusic) return;
+  if (audioUnlocked) winMusic.muted = false;
+  winMusic.currentTime = 0;
+  winMusic.volume = sfxVolume;
+  winMusic.play().catch(() => {});
+}
+
+function playSpikeSound() {
+  if (!spikeMusic) return;
+  if (audioUnlocked) spikeMusic.muted = false;
+  spikeMusic.currentTime = 0;
+  spikeMusic.volume = sfxVolume;
+  spikeMusic.play().catch(() => {});
+}
+
+function detectTrapTriggers(heroes) {
+  if (!Array.isArray(heroes) || heroes.length === 0) return;
+  const prevRows = state.prevRows || [];
+  const rows = state.dungeon.rows || [];
+  for (const hero of heroes) {
+    const prevRow = prevRows[hero.y];
+    const row = rows[hero.y];
+    if (!prevRow || !row) continue;
+    if ((prevRow[hero.x] === "X" || prevRow[hero.x] === "^") && row[hero.x] !== prevRow[hero.x]) {
+      playSpikeSound();
+      break;
+    }
+  }
+}
+
+function showOverlay(id, title, subtitle) {
+  const overlay = document.getElementById(id);
+  if (!overlay) return;
   const text = overlay.querySelector(".endgame-text");
   const sub = overlay.querySelector(".endgame-sub");
   if (text) text.textContent = title;
   if (sub) sub.textContent = subtitle;
   overlay.classList.add("show");
-  endgameShown = true;
   gamePaused = true;
   setAutoWave(false);
 }
 
-function hideEndgameOverlay() {
-  const overlay = document.getElementById("endgameOverlay");
-  if (!overlay) return;
-  overlay.classList.remove("show");
+function hideOverlays() {
+  const overlays = ["endgameOverlay", "victoryOverlay"];
+  overlays.forEach(id => {
+    const overlay = document.getElementById(id);
+    if (overlay) overlay.classList.remove("show");
+  });
   gamePaused = false;
 }
 
@@ -705,4 +1592,15 @@ function checkTreasureCaptured(heroes) {
   if (Array.isArray(heroes) && heroes.some(h => h.x === tx && h.y === ty)) {
     showEndgameOverlay("TRÉSOR PILLÉ", "Les héros ont atteint la relique");
   }
+}
+
+function showWaveBanner(message) {
+  const banner = document.getElementById("waveBanner");
+  if (!banner) return;
+  banner.textContent = message;
+  banner.classList.add("show");
+  window.clearTimeout(banner._timer);
+  banner._timer = window.setTimeout(() => {
+    banner.classList.remove("show");
+  }, 1400);
 }

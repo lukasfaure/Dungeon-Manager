@@ -19,7 +19,7 @@ class DungeonEditorServiceTest {
 
     @BeforeEach
     void setUp() {
-        // On utilise ton Dungeon.createDefault() qui met l'entrée en (0,0) et le trésor en (31,31)
+        // On utilise ton Dungeon.createDefault() qui met l'entrée en (0,0) et le trésor en (7,7)
         dungeon = Dungeon.createDefault();
         budgetManager = new BudgetManager(1000);
         editorService = new DungeonEditorService(dungeon, budgetManager);
@@ -55,7 +55,7 @@ class DungeonEditorServiceTest {
     void place_Treasure_ShouldMoveTreasureAndClearOldPosition() {
         // GIVEN
         Position oldTreasurePos = dungeon.treasure();
-        Position newTreasurePos = new Position(10, 10);
+        Position newTreasurePos = new Position(6, 6);
 
         // WHEN
         EditResult result = editorService.place("treasure", newTreasurePos);
