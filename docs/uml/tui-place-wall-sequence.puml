@@ -1,0 +1,31 @@
+@startuml
+skinparam style strictuml
+hide footbox
+
+actor User
+participant "TuiController" as Controller
+participant "CommandParser" as Parser
+participant "PlaceCommand" as Place
+participant "GameFacade" as Facade
+participant "DungeonEditorService" as Editor
+participant "TileRegistry" as TileRegistry
+participant "TileCreator" as TileCreator
+
+== Placer un mur depuis le terminal ==
+User -> Controller : saisit \"place wall x y\"
+Controller -> Parser : parseAndExecute(input)
+Parser -> Place : from(facade, parts)
+Parser -> Place : execute()
+Place -> Facade : place(\"wall\", pos)
+Facade -> Editor : place(tileId, pos)
+Editor -> TileRegistry : create(\"wall\")
+TileRegistry -> TileCreator : createWall()
+TileCreator --> TileRegistry : WallTile
+TileRegistry --> Editor : Tile
+Editor --> Facade : EditResult
+Facade --> Place : EditResult
+Place --> Parser : retour
+Parser --> Controller : retour
+Controller -> Controller : affiche message/resultat
+
+@enduml

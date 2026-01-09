@@ -12,23 +12,23 @@ import fr.communautedelanneau.dungeon.core.model.hero.Gimli;
 class HeroTest{
     @Test
     void testGimliSpecialCapacity() {
-        Gimli gimli = new Gimli(); // Initialisé à 200 PV
+        Gimli gimli = new Gimli(); // Initialisé à 170 PV
         
-        // Dégâts reçus : 100 -> infligés réellement : 100 * 0.5 = 50
+        // Dégâts reçus : 100 -> infligés réellement : 100 * 0.65 = 65
         gimli.applyDamage(100);
         
-        assertEquals(150, gimli.getHp(), "Gimli devrait avoir 150 PV (200 - 50)");
-        assertEquals(50, gimli.attack(), "L'attaque de Gimli doit être de 100");
+        assertEquals(105, gimli.getHp(), "Gimli devrait avoir 105 PV (170 - 65)");
+        assertEquals(30, gimli.attack(), "L'attaque de Gimli doit être de 30");
     }
 
     @Test
     void testAragornStats() {
-        Aragorn aragorn = new Aragorn(); // Initialisé à 100 PV
+        Aragorn aragorn = new Aragorn(); // Initialisé à 120 PV
         
         aragorn.applyDamage(40);
         
-        assertEquals(60, aragorn.getHp(), "Aragorn devrait avoir 60 PV (100 - 40)");
-        assertEquals(150, aragorn.attack(), "L'attaque d'Aragorn doit être de 150");
+        assertEquals(80, aragorn.getHp(), "Aragorn devrait avoir 80 PV (120 - 40)");
+        assertEquals(40, aragorn.attack(), "L'attaque d'Aragorn doit être de 40");
     }
 
     @Test

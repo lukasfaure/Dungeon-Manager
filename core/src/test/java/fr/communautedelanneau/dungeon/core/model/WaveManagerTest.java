@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -58,7 +59,7 @@ class WaveManagerTest {
     @Test
     void testHeroAttackPriority() {
         Aragorn aragorn = new Aragorn();
-        Goblin goblin = new Goblin(); // 30 HP
+        Goblin goblin = new Goblin(); // 45 HP
         
         waveManager.addHeroesToWave(List.of(aragorn));
         
@@ -70,7 +71,8 @@ class WaveManagerTest {
         // Tour suivant : Aragorn doit attaquer et non bouger
         waveManager.nextTurn();
 
-        assertTrue(goblin.isDead(), "Le gobelin devrait être mort");
+        assertFalse(goblin.isDead(), "Le gobelin ne devrait pas être mort");
+        assertEquals(5, goblin.getHp(), "Le gobelin devrait avoir 5 HP après l'attaque");
         assertEquals(aragorn, dungeon.grid().cellAt(entry).getOccupant(), "Aragorn ne devrait pas avoir bougé car il combattait");
     }
 

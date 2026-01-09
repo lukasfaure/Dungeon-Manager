@@ -1,0 +1,1002 @@
+@startuml
+skinparam style strictuml
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+hide circle
+
+!pragma layout smetana
+scale 1600 width
+
+package "fr.communautedelanneau.dungeon.core.ai" {
+  class BfsStrategy {
+    + nextMove(dungeon : Dungeon, from : Position, target : Position) : Position
+    - getNeighbors(p : Position) : Position[]
+  }
+  class DijkstraStrategy {
+    + nextMove(dungeon : Dungeon, from : Position, target : Position) : Position
+    - fallbackStep(from : Position, dist : Map<Position, Integer>, grid : Grid) : Position
+    - stepCost(grid : Grid, pos : Position, cell : Cell) : int
+    - monsterThreatPenalty(grid : Grid, pos : Position) : int
+    - getNeighbors(p : Position) : Position[]
+  }
+  class HeroAiService {
+    - dungeon : Dungeon
+    - moveManager : MoveManager
+    - strategy : MoveStrategy
+    ~ HeroAiService(dungeon : Dungeon, moveManager : MoveManager, strategy : MoveStrategy)
+    + step(hero : Hero) : boolean
+  }
+  interface MoveStrategy {
+    ~ nextMove(dungeon : Dungeon, from : Position, target : Position) : Position
+  }
+  class MoveStrategyRegistry {
+    ~ MoveStrategyRegistry()
+    + register(name : String, factory : Supplier<MoveStrategy>) : void
+    + create(name : String) : MoveStrategy
+    + has(name : String) : boolean
+    + names() : List<String>
+    + normalizeKey(name : String) : String
+  }
+  class SafestPathStrategy {
+    + nextMove(dungeon : Dungeon, from : Position, target : Position) : Position
+    - calculateDamage(cell : Cell, grid : Grid, pos : Position) : int
+    - calculateMonsterThreat(grid : Grid, pos : Position) : int
+    - fallbackMove(from : Position, grid : Grid) : Position
+    - getNeighbors(p : Position) : Position[]
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.app" {
+  class BudgetBonusCalculator {
+    + calculateBonus(summary : WaveSummary) : int
+  }
+  class GameFacade {
+    - dungeon : Dungeon
+    - editor : DungeonEditorService
+    - waveEditor : WaveEditorService
+    - persistence : GamePersistence
+    - gameState : GameState
+    - bonusCalculator : BudgetBonusCalculator
+    - factoryRegistry : FactoryRegistry
+    ~ GameFacade()
+    ~ GameFacade(components : DefaultComponents)
+    ~ GameFacade(dungeon : Dungeon, budgetManager : BudgetManager, persistence : GamePersistence, gameState : GameState, bonusCalculator : BudgetBonusCalculator, factoryRegistry : FactoryRegistry)
+    - defaultComponents() : DefaultComponents
+    - DefaultComponents(factoryRegistry : FactoryRegistry, persistence : GamePersistence) : record
+    - createWaveEditor(dungeon : Dungeon, factoryRegistry : FactoryRegistry) : WaveEditorService
+    + dungeon() : Dungeon
+    + editor() : DungeonEditorService
+    + waveEditor() : WaveEditorService
+    + addObserver(observer : GameObserver) : void
+    + removeObserver(observer : GameObserver) : void
+    - notifyWaveStarted() : void
+    - notifyWaveEnded(summary : WaveSummary) : void
+    - notifyTurnPlayed() : void
+    - notifyGameStateChanged() : void
+    + reset() : void
+    + phase() : GamePhase
+    + canEdit() : boolean
+    + place(tileId : String, pos : Position) : EditResult
+    + upgradeSize() : EditResult
+    + downgradeSize() : EditResult
+    + remove(pos : Position) : EditResult
+    + addMonster(pos : Position, type : String) : EditResult
+    + startWave() : EditResult
+    + setHeroStrategy(name : String) : EditResult
+    + nextTurn() : void
+    + abortWave() : EditResult
+    + saveGame(saveName : String) : EditResult
+    + loadGame(saveName : String) : EditResult
+    + deleteGame(saveName : String) : EditResult
+  }
+  interface GameObserver {
+    ~ onWaveStarted() : void
+    ~ onWaveEnded(summary : WaveSummary) : void
+    ~ onTurnPlayed() : void
+    ~ onGameStateChanged() : void
+  }
+  enum GamePhase {
+  }
+  class GameState {
+    - phase : GamePhase
+    + getPhase() : GamePhase
+    + setPhase(phase : GamePhase) : void
+    + canEdit() : boolean
+    + addObserver(observer : GameObserver) : void
+    + removeObserver(observer : GameObserver) : void
+    + notifyWaveStarted() : void
+    + notifyWaveEnded(summary : fr.communautedelanneau.dungeon.core.score.WaveSummary) : void
+    + notifyTurnPlayed() : void
+    + notifyGameStateChanged() : void
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.edit" {
+  class DungeonEditorService {
+    - dungeon : Dungeon
+    - budgetManager : BudgetManager
+    - initialBudget : int
+    - initialSize : int
+    - tileCreator : TileCreator
+    - tileRegistry : TileRegistry
+    - monsterRegistry : MonsterRegistry
+    - gridResizer : GridResizer
+    - totalExpansionCost : int
+    ~ DungeonEditorService(dungeon : Dungeon, budgetManager : BudgetManager)
+    ~ DungeonEditorService(dungeon : Dungeon, budgetManager : BudgetManager, tileCreator : TileCreator, monsterCreator : MonsterCreator)
+    + budgetManager() : BudgetManager
+    + constructionCost() : int
+    + dungeon() : Dungeon
+    + resetDungeon() : void
+    + resetAll() : void
+    + upgradeSize() : EditResult
+    + downgradeSize() : EditResult
+    - resizeGrid(size : int) : void
+    + place(tileId : String, pos : Position) : EditResult
+    + remove(pos : Position) : EditResult
+    + placeMonster(pos : Position, monsterType : String) : EditResult
+  }
+  class EditResult {
+    + message : String
+    + success : boolean
+    ~ EditResult(message : String, success : boolean)
+  }
+  class GridResizer {
+    - expansionStrategy : ExpansionStrategy
+    ~ GridResizer(expansionStrategy : ExpansionStrategy)
+    + resize(dungeon : Dungeon, newSize : int) : void
+    + getExpansionCost() : int
+    + getExpandedSize(currentSize : int) : int
+    + getReducedSize(currentSize : int) : int
+  }
+  class WaveEditorService {
+    - dungeon : Dungeon
+    - preparationService : WavePreparationService
+    - simulationService : WaveSimulationService
+    - combatManager : CombatManager
+    - moveManager : MoveManager
+    - aiService : HeroAiService
+    ~ WaveEditorService(dungeon : Dungeon)
+    ~ WaveEditorService(dungeon : Dungeon, combatManager : CombatManager, moveManager : MoveManager, aiService : HeroAiService, aragornCreator : HeroCreator, gimliCreator : HeroCreator, gandalfCreator : HeroCreator)
+    - init(dungeon : Dungeon, combatManager : CombatManager, moveManager : MoveManager, aiService : HeroAiService, aragornCreator : HeroCreator, gimliCreator : HeroCreator, gandalfCreator : HeroCreator) : void
+    + setDungeon(dungeon : Dungeon) : void
+    + setStrategy(name : String) : EditResult
+    + getStrategyName() : String
+    + getAvailableStrategies() : List<String>
+    + prepareLevelWave(level : int) : boolean
+    - isTreasureReachable() : boolean
+    - tryVisit(x : int, y : int, grid : fr.communautedelanneau.dungeon.core.model.Grid, visited : boolean[][], q : ArrayDeque<Position>) : void
+    + createWave() : EditResult
+    + startNewWave() : EditResult
+    + checkAndProgress(constructionCost : int) : WaveSummary
+    + playNextTurn() : void
+    + tryStartNewWave() : boolean
+    + consumeLastEvent() : fr.communautedelanneau.dungeon.core.model.events.GameEvent
+    + reset() : void
+    + abortWave() : void
+    + isWaveRunning() : boolean
+    + getWaveManager() : WaveManager
+    + getCombatManager() : CombatManager
+    + getCurrentLevel() : int
+    + setCurrentLevel(level : int) : void
+    + getScoreHistory() : ScoreHistory
+  }
+  class WavePreparationService {
+    - dungeon : Dungeon
+    - strategyRegistry : MoveStrategyRegistry
+    - aragornCreator : HeroCreator
+    - gimliCreator : HeroCreator
+    - gandalfCreator : HeroCreator
+    - currentLevel : int
+    - strategyName : String
+    ~ WavePreparationService(dungeon : Dungeon, strategyRegistry : MoveStrategyRegistry, aragornCreator : HeroCreator, gimliCreator : HeroCreator, gandalfCreator : HeroCreator)
+    + setStrategy(name : String) : EditResult
+    + getStrategyName() : String
+    + getCurrentStrategy() : MoveStrategy
+    + getAvailableStrategies() : List<String>
+    + prepareLevelWave(level : int) : boolean
+    + getCurrentWave() : List<Hero>
+    + clearCurrentWave() : void
+    + getCurrentLevel() : int
+    + setCurrentLevel(level : int) : void
+    + incrementLevel() : void
+  }
+  class WaveSimulationService {
+    - waveManager : WaveManager
+    - scoreService : ScoreService
+    - scoreHistory : ScoreHistory
+    ~ WaveSimulationService(dungeon : Dungeon, aiService : HeroAiService, combatManager : CombatManager, moveManager : MoveManager)
+    + addHeroesToWave(heroes : java.util.List<fr.communautedelanneau.dungeon.core.model.hero.Hero>) : void
+    + playTurn() : void
+    + checkAndProgress(constructionCost : int) : WaveSummary
+    + isWaveRunning() : boolean
+    + isWaveEmpty() : boolean
+    + checkTreasureReached() : boolean
+    + reset() : void
+    + getWaveManager() : WaveManager
+    + getScoreHistory() : ScoreHistory
+    + consumeLastEvent() : fr.communautedelanneau.dungeon.core.model.events.GameEvent
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.factory" {
+  class FactoryRegistry {
+    - tileCreator : TileCreator
+    - monsterCreator : MonsterCreator
+    - aragornCreator : HeroCreator
+    - gimliCreator : HeroCreator
+    - gandalfCreator : HeroCreator
+    ~ FactoryRegistry()
+    ~ FactoryRegistry(tileCreator : TileCreator, monsterCreator : MonsterCreator, aragornCreator : HeroCreator, gimliCreator : HeroCreator, gandalfCreator : HeroCreator)
+    + getTileCreator() : TileCreator
+    + getMonsterCreator() : MonsterCreator
+    + getAragornCreator() : HeroCreator
+    + getGimliCreator() : HeroCreator
+    + getGandalfCreator() : HeroCreator
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.factory.hero" {
+  class AragornCreator {
+    + createHero() : Hero
+  }
+  class GandalfCreator {
+    + createHero() : Hero
+  }
+  class GimliCreator {
+    + createHero() : Hero
+  }
+  interface HeroCreator {
+    ~ createHero() : Hero
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.factory.monster" {
+  class DefaultMonsterCreator {
+    + createGoblin() : Monster
+    + createUrukhai() : Monster
+    + createNazgul() : Monster
+  }
+  interface MonsterCreator {
+    ~ createGoblin() : Monster
+    ~ createUrukhai() : Monster
+    ~ createNazgul() : Monster
+    ~ create(type : MonsterType) : Monster
+  }
+  class MonsterRegistry {
+    ~ MonsterRegistry(creator : MonsterCreator)
+    + register(type : MonsterType, factory : Supplier<Monster>) : void
+    + register(name : String, factory : Supplier<Monster>) : void
+    + create(name : String) : Monster
+    + has(name : String) : boolean
+    + normalizeKey(name : String) : String
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.factory.tile" {
+  class DefaultTileCreator {
+    + createFloor() : Tile
+    + createWall() : Tile
+    + createTrap() : Tile
+    + createEntry() : Tile
+    + createTreasure() : Tile
+  }
+  interface TileCreator {
+    ~ createFloor() : Tile
+    ~ createWall() : Tile
+    ~ createTrap() : Tile
+    ~ createEntry() : Tile
+    ~ createTreasure() : Tile
+  }
+  class TileRegistry {
+    ~ TileRegistry(creator : TileCreator)
+    + register(type : TileType, factory : Supplier<Tile>) : void
+    + register(name : String, factory : Supplier<Tile>) : void
+    + create(name : String) : Tile
+    + has(name : String) : boolean
+    + normalizeKey(name : String) : String
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.model" {
+  class Cell {
+    - position : Position
+    - tile : Tile
+    - herooccupant : Occupant
+    - monsters : Monster
+    ~ Cell(position : Position, tile : Tile)
+    + getPosition() : Position
+    + getTile() : Tile
+    + setTile(t : Tile) : void
+    + getOccupant() : Occupant
+    + setOccupant(o : Occupant) : void
+    + getMonsters() : Monster
+    + addMonster(m : Monster) : void
+    + removeMonster(m : Monster) : void
+    + clearMonsters() : void
+    + isEmpty() : boolean
+  }
+  class Dungeon {
+    - grid : Grid
+    - entry : Position
+    - treasure : Position
+    ~ Dungeon(grid : Grid, entry : Position, treasure : Position)
+    + grid() : Grid
+    + entry() : Position
+    + treasure() : Position
+    + setEntry(new_entry : Position) : void
+    + setTreasure(new_treasure : Position) : void
+    + create(width : int, height : int, entry : Position, treasure : Position) : Dungeon
+    + createDefault() : Dungeon
+    + updateGrid(newGrid : Grid) : void
+    + placeEntry(newEntry : Position, tileCreator : fr.communautedelanneau.dungeon.core.factory.tile.TileCreator) : void
+    + placeTreasure(newTreasure : Position, tileCreator : fr.communautedelanneau.dungeon.core.factory.tile.TileCreator) : void
+  }
+  class DungeonBuilder {
+    - width : int
+    - height : int
+    - entry : Position
+    - treasure : Position
+    - tileCreator : TileCreator
+    + size(width : int, height : int) : DungeonBuilder
+    + entry(entry : Position) : DungeonBuilder
+    + treasure(treasure : Position) : DungeonBuilder
+    + tileCreator(tileCreator : TileCreator) : DungeonBuilder
+    + build() : Dungeon
+    + create() : DungeonBuilder
+  }
+  class Grid {
+    - width : int
+    - height : int
+    - cells : Cell[][]
+    ~ Grid(width : int, height : int)
+    + width() : int
+    + height() : int
+    + isInside(p : Position) : boolean
+    + cellAt(p : Position) : Cell
+  }
+  interface Occupant {
+    ~ getHp() : int
+    ~ isDead() : boolean
+    ~ setHp(hp : int) : void
+  }
+  class Position {
+    - x : int
+    - y : int
+    ~ Position(x : int, y : int)
+    + equals(o : Object) : boolean
+    + hashCode() : int
+    + toString() : String
+    + x() : int
+    + y() : int
+  }
+  class PositionFinder {
+    ~ PositionFinder()
+    + findHeroPosition(dungeon : Dungeon, hero : Occupant) : Position
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.model.events" {
+  class GameEvent {
+    - timestamp : long
+    ~ GameEvent()
+    + getTimestamp() : long
+  }
+  class HeroDiedEvent {
+    - hero : Hero
+    ~ HeroDiedEvent(hero : Hero)
+    + getHero() : Hero
+  }
+  class TreasureReachedEvent {
+    - hero : Hero
+    ~ TreasureReachedEvent(hero : Hero)
+    + getHero() : Hero
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.model.hero" {
+  class Aragorn {
+    ~ Aragorn()
+    + attack() : int
+    + applyDamage(damage : int) : void
+    + type() : String
+  }
+  class Gandalf {
+    ~ Gandalf()
+    + attack() : int
+    + applyDamage(damage : int) : void
+    + type() : String
+  }
+  class Gimli {
+    ~ Gimli()
+    + attack() : int
+    + applyDamage(damage : int) : void
+    + type() : String
+  }
+  class Hero {
+    - hp : int
+    ~ Hero(hp : int)
+    + applyDamage(damage : int) : void
+    + attack() : int
+    + type() : String
+    + isDead() : boolean
+    + getHp() : int
+    + setHp(hp : int) : void
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.model.manager" {
+  class BudgetManager {
+    - remaining : int
+    ~ BudgetManager(initialBudget : int)
+    + remaining() : int
+    + canSpend(cost : int) : boolean
+    + spend(cost : int) : void
+    + refund(amount : int) : void
+  }
+  class CombatManager {
+    - dungeon : Dungeon
+    ~ CombatManager(dungeon : Dungeon)
+    + handleMonstersTurn() : void
+    - executeMonsterAttack(m : Monster, mPos : Position) : void
+    + handleHeroAttack(hero : Hero) : void
+  }
+  class MoveManager {
+    - dungeon : Dungeon
+    - tileCreator : TileCreator
+    - onEnterVisitor : TileVisitor
+    ~ MoveManager(dungeon : Dungeon)
+    ~ MoveManager(dungeon : Dungeon, tileCreator : TileCreator)
+    + moveHero(hero : Hero, dx : int, dy : int) : boolean
+  }
+  class WaveManager {
+    - lastEvent : GameEvent
+    - heroesKilled : int
+    - heroesEngaged : int
+    - explorationPoints : int
+    - tresor : boolean
+    - aiService : HeroAiService
+    - combatManager : CombatManager
+    - dungeon : Dungeon
+    ~ WaveManager(dungeon : Dungeon, aiService : HeroAiService, combatManager : CombatManager)
+    + addHeroesToWave(heroes : List<Hero>) : void
+    + getWaitingQueueSize() : int
+    + consumeLastEvent() : GameEvent
+    - trySpawnNextHero() : void
+    - isMonsterOnHeroCell(hero : Hero) : boolean
+    - findHeroPosition(h : Hero) : Position
+    + checkTreasureReached() : boolean
+    + isWaveEmpty() : boolean
+    + generateResult() : WaveResult
+    + currentResultSnapshot() : WaveResult
+    + nextTurn() : void
+    - purgeDeadHeroes() : void
+    - removeDeadHero(hero : Hero) : void
+    + reset() : void
+    + treasureReached() : boolean
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.model.monster" {
+  class Goblin {
+    ~ Goblin()
+    + attack() : int
+    + applyDamage(damage : int) : void
+    + type() : String
+  }
+  class Monster {
+    - hp : int
+    - portee : int
+    - cost : int
+    ~ Monster(hp : int, portee : int, cost : int)
+    + type() : String
+    + applyDamage(damage : int) : void
+    + attack() : int
+    + isDead() : boolean
+    + getHp() : int
+    + setHp(hp : int) : void
+    + getPortee() : int
+    + setPortee(p : int) : void
+    + getCost() : int
+  }
+  enum MonsterType {
+    - id : String
+    - symbol : char
+    ~ GOBLIN("goblin", 'G')
+    ~ MonsterType(id : String, symbol : char)
+    + id() : String
+    + symbol() : char
+    + create(creator : MonsterCreator) : Monster
+    + fromId(id : String) : MonsterType
+    + tryFromId(id : String) : MonsterType
+    - normalize(value : String) : String
+  }
+  class Nazgul {
+    ~ Nazgul()
+    + attack() : int
+    + applyDamage(damage : int) : void
+    + type() : String
+  }
+  class Urukhai {
+    ~ Urukhai()
+    + attack() : int
+    + applyDamage(damage : int) : void
+    + type() : String
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.model.strategy" {
+  class DefaultExpansionStrategy {
+    + getCost() : int
+    + getSize(currentSize : int) : int
+    + getReducedSize(currentSize : int) : int
+  }
+  interface ExpansionStrategy {
+    ~ getCost() : int
+    ~ getSize(currentSize : int) : int
+    ~ getReducedSize(currentSize : int) : int
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.model.tile" {
+  class EntryTile {
+    - cost : int
+    ~ EntryTile()
+    + type() : String
+    + isWalkable() : boolean
+    + cost() : int
+    + accept(visitor : TileVisitor, cell : Cell) : void
+  }
+  class FloorTile {
+    - cost : int
+    ~ FloorTile()
+    + type() : String
+    + isWalkable() : boolean
+    + cost() : int
+    + accept(visitor : TileVisitor, cell : Cell) : void
+  }
+  interface Tile {
+    ~ type() : String
+    ~ isWalkable() : boolean
+    ~ cost() : int
+    ~ accept(visitor : TileVisitor, cell : Cell) : void
+    ~ tileType() : TileType
+    ~ isConsumable() : boolean
+    ~ consume(tileCreator : fr.communautedelanneau.dungeon.core.factory.tile.TileCreator) : Tile
+  }
+  enum TileType {
+    - coreId : String
+    - webId : String
+    - symbol : char
+    - removable : boolean
+    ~ FLOOR("floor", "FloorTile", '.', true)
+    ~ TileType(coreId : String, webId : String, symbol : char, removable : boolean)
+    + coreId() : String
+    + webId() : String
+    + symbol() : char
+    + isRemovable() : boolean
+    + create(creator : TileCreator) : Tile
+    + fromCoreId(id : String) : TileType
+    + fromWebId(id : String) : TileType
+    + fromTile(tile : Tile) : TileType
+    + tryFromTile(tile : Tile) : TileType
+    - normalize(value : String) : String
+  }
+  class TrapTile {
+    - damage : int
+    - cost : int
+    ~ TrapTile()
+    + damage() : int
+    + type() : String
+    + isWalkable() : boolean
+    + cost() : int
+    + accept(visitor : TileVisitor, cell : Cell) : void
+    + isConsumable() : boolean
+    + consume(tileCreator : fr.communautedelanneau.dungeon.core.factory.tile.TileCreator) : Tile
+  }
+  class TreasureTile {
+    - cost : int
+    ~ TreasureTile()
+    + type() : String
+    + isWalkable() : boolean
+    + cost() : int
+    + accept(visitor : TileVisitor, cell : Cell) : void
+  }
+  class WallTile {
+    - cost : int
+    ~ WallTile()
+    + type() : String
+    + isWalkable() : boolean
+    + cost() : int
+    + accept(visitor : TileVisitor, cell : Cell) : void
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.model.visitor" {
+  class DamageVisitor {
+    ~ DamageVisitor()
+    + visit(tile : FloorTile, cell : Cell) : void
+    + visit(tile : WallTile, cell : Cell) : void
+    + visit(tile : EntryTile, cell : Cell) : void
+    + visit(tile : TreasureTile, cell : Cell) : void
+    + visit(tile : TrapTile, cell : Cell) : void
+  }
+  interface TileVisitor {
+    ~ visit(tile : FloorTile, cell : Cell) : void
+    ~ visit(tile : TrapTile, cell : Cell) : void
+    ~ visit(tile : WallTile, cell : Cell) : void
+    ~ visit(tile : EntryTile, cell : Cell) : void
+    ~ visit(tile : TreasureTile, cell : Cell) : void
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.persistence" {
+  interface GamePersistence {
+    ~ save(editor : DungeonEditorService, saveName : String) : void
+    ~ load(saveName : String) : DungeonEditorService
+    ~ exists(saveName : String) : boolean
+    ~ deleteSave(saveName : String) : boolean
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.persistence.dto" {
+  class CellSaveDto {
+    + x : int
+    + y : int
+    + tile : TileSaveDto
+    + monster : MonsterSaveDto
+    ~ CellSaveDto()
+    ~ CellSaveDto(x : int, y : int, tile : TileSaveDto, monster : MonsterSaveDto)
+  }
+  class DungeonJsonPersistence {
+    - mapper : ObjectMapper
+    - dungeonMapper : DungeonMapper
+    ~ DungeonJsonPersistence()
+    ~ DungeonJsonPersistence(dungeonMapper : DungeonMapper)
+    + save(dungeon : DungeonEditorService, saveName : String) : void
+    + load(saveName : String) : DungeonEditorService
+    + exists(saveName : String) : boolean
+    + deleteSave(saveName : String) : boolean
+  }
+  class DungeonMapper {
+    - tileCreator : TileCreator
+    - monsterCreator : MonsterCreator
+    ~ DungeonMapper()
+    ~ DungeonMapper(tileCreator : TileCreator, monsterCreator : MonsterCreator)
+    + toDto(dungeon : Dungeon) : DungeonSaveDto
+    + fromDto(dto : DungeonSaveDto) : Dungeon
+    - tileToDto(tile : Tile) : TileSaveDto
+    - dtoToTile(dto : TileSaveDto) : Tile
+    + editorToDto(service : DungeonEditorService) : EditorSaveDto
+    + dtoToEditorService(dto : EditorSaveDto) : DungeonEditorService
+  }
+  class DungeonSaveDto {
+    + width : int
+    + height : int
+    + entry : PositionDto
+    + treasure : PositionDto
+    + cells : List<CellSaveDto>
+    ~ DungeonSaveDto()
+    ~ DungeonSaveDto(width : int, height : int, entry : PositionDto, treasure : PositionDto, cells : List<CellSaveDto>)
+  }
+  class EditorSaveDto {
+    + dungeon : DungeonSaveDto
+    + currentBudget : int
+    ~ EditorSaveDto()
+    ~ EditorSaveDto(dungeon : DungeonSaveDto, currentBudget : int)
+  }
+  class EntryTileDto {
+    ~ EntryTileDto()
+    ~ EntryTileDto(cost : int)
+  }
+  class FloorTileDto {
+    ~ FloorTileDto()
+    ~ FloorTileDto(cost : int)
+  }
+  class MonsterSaveDto {
+    + type : String
+    + portee : int
+    + hp : int
+    + cost : int
+    ~ MonsterSaveDto()
+    ~ MonsterSaveDto(type : String, portee : int, cost : int, hp : int)
+  }
+  class TileSaveDto {
+    + cost : int
+    ~ TileSaveDto()
+    ~ TileSaveDto(cost : int)
+  }
+  class TrapTileDto {
+    + damage : int
+    ~ TrapTileDto()
+    ~ TrapTileDto(damage : int, cost : int)
+  }
+  class TreasureTileDto {
+    ~ TreasureTileDto()
+    ~ TreasureTileDto(cost : int)
+  }
+  class WallTileDto {
+    ~ WallTileDto()
+    ~ WallTileDto(cost : int)
+  }
+}
+
+package "fr.communautedelanneau.dungeon.core.score" {
+  class ScoreHistory {
+    + addSummary(summary : WaveSummary) : void
+    + getSummaries() : List<WaveSummary>
+    + getTotalScore() : int
+    + getLastSummary() : WaveSummary
+  }
+  class ScoreService {
+    - HERO_KILL_POINTS : int
+    - DEFENSE_BONUS : int
+    - COST_DIVISOR : int
+    + computeScore(r : WaveResult, constructionCost : int) : int
+  }
+}
+
+package "fr.communautedelanneau.dungeon.tui" {
+  class CommandParser {
+    - controller : TuiController
+    - facade : GameFacade
+    ~ CommandParser(controller : TuiController, facade : GameFacade)
+    + parseAndExecute(input : String) : void
+  }
+  class Main {
+    ~ Main()
+    + main(args : String[]) : void
+  }
+  class TuiController {
+    - scanner : Scanner
+    - parser : CommandParser
+    - running : boolean
+    ~ TuiController(facade : GameFacade)
+    + run() : void
+    + stop() : void
+    - printWelcome() : void
+  }
+  class TuiGameObserver {
+    + onWaveStarted() : void
+    + onWaveEnded(summary : WaveSummary) : void
+    + onTurnPlayed() : void
+    + onGameStateChanged() : void
+  }
+}
+
+package "fr.communautedelanneau.dungeon.tui.commands" {
+  class AddMonsterCommand {
+    - facade : GameFacade
+    - monsterType : String
+    - pos : Position
+    ~ AddMonsterCommand(facade : GameFacade, pos : Position, monsterType : String)
+    + from(facade : GameFacade, parts : String[]) : Command
+    + execute() : void
+    + isMutating() : boolean
+  }
+  interface Command {
+    ~ execute() : void
+    ~ isMutating() : boolean
+  }
+  class GameRemoveCommand {
+    - facade : GameFacade
+    - saveName : String
+    ~ GameRemoveCommand(facade : GameFacade, saveName : String)
+    + execute() : void
+    + isMutating() : boolean
+    + from(facade : GameFacade, parts : String[]) : Command
+  }
+  class HelpCommand {
+    + execute() : void
+  }
+  class LoadCommand {
+    - facade : GameFacade
+    - filename : String
+    ~ LoadCommand(facade : GameFacade, filename : String)
+    + execute() : void
+    + isMutating() : boolean
+    + from(facade : GameFacade, parts : String[]) : Command
+  }
+  class NextTurnCommand {
+    - facade : GameFacade
+    ~ NextTurnCommand(facade : GameFacade)
+    + execute() : void
+    + isMutating() : boolean
+  }
+  class PlaceCommand {
+    - facade : GameFacade
+    - tileId : String
+    - pos : Position
+    ~ PlaceCommand(facade : GameFacade, tileId : String, pos : Position)
+    + from(facade : GameFacade, parts : String[]) : Command
+    + execute() : void
+    + isMutating() : boolean
+  }
+  class QuitCommand {
+    - controller : TuiController
+    ~ QuitCommand(controller : TuiController)
+    + execute() : void
+  }
+  class RemoveCommand {
+    - facade : GameFacade
+    - pos : Position
+    ~ RemoveCommand(facade : GameFacade, pos : Position)
+    + from(facade : GameFacade, parts : String[]) : Command
+    + execute() : void
+    + isMutating() : boolean
+  }
+  class ResizeCommand {
+    - facade : GameFacade
+    - action : String
+    ~ ResizeCommand(facade : GameFacade, action : String)
+    + from(facade : GameFacade, parts : String[]) : ResizeCommand
+    + execute() : void
+    + isMutating() : boolean
+  }
+  class SaveCommand {
+    - facade : GameFacade
+    - filename : String
+    ~ SaveCommand(facade : GameFacade, filename : String)
+    + execute() : void
+    + isMutating() : boolean
+    + from(facade : GameFacade, parts : String[]) : Command
+  }
+  class ScoreCommand {
+    - facade : GameFacade
+    ~ ScoreCommand(facade : GameFacade)
+    + execute() : void
+    + isMutating() : boolean
+  }
+  class ShowCommand {
+    - facade : GameFacade
+    ~ ShowCommand(facade : GameFacade)
+    + execute() : void
+  }
+  class StartCommand {
+    - facade : GameFacade
+    ~ StartCommand(facade : GameFacade)
+    + execute() : void
+    + isMutating() : boolean
+  }
+  class StrategyCommand {
+    - facade : GameFacade
+    - strategyName : String
+    ~ StrategyCommand(facade : GameFacade, strategyName : String)
+    + from(facade : GameFacade, parts : String[]) : Command
+    + execute() : void
+  }
+  class UnknownCommand {
+    - cmd : String
+    ~ UnknownCommand(cmd : String)
+    + execute() : void
+  }
+}
+
+package "fr.communautedelanneau.dungeon.tui.render" {
+  class Ansi {
+    + RESET : String
+    + RED : String
+    + GREEN : String
+    + YELLOW : String
+    + BLUE : String
+    + MAGENTA : String
+    + CYAN : String
+    + WHITE : String
+    + GOLD : String
+    ~ Ansi()
+  }
+  class DungeonRenderer {
+    ~ DungeonRenderer()
+    + render(dungeon : Dungeon, remainingBudget : int) : void
+  }
+  class SymbolMapper {
+    ~ SymbolMapper()
+    + symbolOf(cell : Cell) : char
+    + legend() : String
+  }
+}
+
+package "fr.communautedelanneau.dungeon.web" {
+  class WebGameObserver {
+    - lastWaveSummary : WaveSummary
+    + onWaveStarted() : void
+    + onWaveEnded(summary : WaveSummary) : void
+    + onTurnPlayed() : void
+    + onGameStateChanged() : void
+    + takeEvent() : GameEvent
+    + pollEvent() : GameEvent
+    + getLastWaveSummary() : WaveSummary
+  }
+  class WebServer {
+    - webObserver : WebGameObserver
+    ~ WebServer()
+    + main(args : String[]) : void
+    + getWebObserver() : WebGameObserver
+  }
+}
+
+package "fr.communautedelanneau.dungeon.web.adapter" {
+  class WebTileAdapter {
+    ~ WebTileAdapter()
+    + toCoreTileId(webTileType : String) : String
+  }
+}
+
+package "fr.communautedelanneau.dungeon.web.controller" {
+  class DungeonController {
+    ~ DungeonController()
+    + registerRoutes(facade : GameFacade, observer : WebGameObserver) : void
+    - formatEventJson(event : fr.communautedelanneau.dungeon.core.model.events.GameEvent) : java.util.Map<String, Object>
+  }
+}
+
+package "fr.communautedelanneau.dungeon.web.dto" {
+  class DungeonDtoMapper {
+    ~ DungeonDtoMapper()
+    + toDto(dungeon : Dungeon) : DungeonDto
+  }
+}
+
+package "fr.communautedelanneau.dungeon.web.render" {
+  class WebSymbolMapper {
+    ~ WebSymbolMapper()
+    + symbolOf(cell : Cell) : char
+    + legend() : String
+  }
+}
+
+package "fr.communautedelanneau.dungeon.web.service" {
+  class GameStatusService {
+    + buildStatus(facade : GameFacade) : StatusDto
+  }
+}
+
+MoveStrategy <|.. BfsStrategy
+MoveStrategy <|.. DijkstraStrategy
+MoveStrategy <|.. SafestPathStrategy
+HeroCreator <|.. AragornCreator
+HeroCreator <|.. GandalfCreator
+HeroCreator <|.. GimliCreator
+MonsterCreator <|.. DefaultMonsterCreator
+TileCreator <|.. DefaultTileCreator
+GameEvent <|-- HeroDiedEvent
+GameEvent <|-- TreasureReachedEvent
+Hero <|-- Aragorn
+Hero <|-- Gandalf
+Hero <|-- Gimli
+Occupant <|.. Hero
+Monster <|-- Goblin
+Occupant <|.. Monster
+Monster <|-- Nazgul
+Monster <|-- Urukhai
+ExpansionStrategy <|.. DefaultExpansionStrategy
+Tile <|.. EntryTile
+Tile <|.. FloorTile
+Tile <|.. TrapTile
+Tile <|.. TreasureTile
+Tile <|.. WallTile
+TileVisitor <|.. DamageVisitor
+GamePersistence <|.. DungeonJsonPersistence
+TileSaveDto <|-- EntryTileDto
+TileSaveDto <|-- FloorTileDto
+TileSaveDto <|-- TrapTileDto
+TileSaveDto <|-- TreasureTileDto
+TileSaveDto <|-- WallTileDto
+GameObserver <|.. WebGameObserver
+GameObserver <|.. TuiGameObserver
+Command <|.. AddMonsterCommand
+Command <|.. GameRemoveCommand
+Command <|.. HelpCommand
+Command <|.. LoadCommand
+Command <|.. NextTurnCommand
+Command <|.. PlaceCommand
+Command <|.. QuitCommand
+Command <|.. RemoveCommand
+Command <|.. ResizeCommand
+Command <|.. SaveCommand
+Command <|.. ScoreCommand
+Command <|.. ShowCommand
+Command <|.. StartCommand
+Command <|.. StrategyCommand
+Command <|.. UnknownCommand
+@enduml

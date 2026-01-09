@@ -1,5 +1,7 @@
 package fr.communautedelanneau.dungeon.tui;
 
+import fr.communautedelanneau.dungeon.core.app.GameFacade;
+
 public final class Main {
 
     private Main() {
@@ -7,6 +9,8 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        new TuiController().run();
+        GameFacade facade = new GameFacade();
+        facade.addObserver(new TuiGameObserver());
+        new TuiController(facade).run();
     }
 }

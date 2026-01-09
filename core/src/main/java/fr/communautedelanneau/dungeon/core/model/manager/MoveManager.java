@@ -1,21 +1,31 @@
 package fr.communautedelanneau.dungeon.core.model.manager;
 
+import fr.communautedelanneau.dungeon.core.factory.tile.DefaultTileCreator;
+import fr.communautedelanneau.dungeon.core.factory.tile.TileCreator;
 import fr.communautedelanneau.dungeon.core.model.Cell;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
 import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.core.model.PositionFinder;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
+import fr.communautedelanneau.dungeon.core.model.tile.Tile;
 import fr.communautedelanneau.dungeon.core.model.visitor.DamageVisitor;
 import fr.communautedelanneau.dungeon.core.model.visitor.TileVisitor;
 
 public class MoveManager {
     private final Dungeon dungeon;
+    private final TileCreator tileCreator;
 
     // Visitor appliqué quand un héros ENTRE sur une case
     private final TileVisitor onEnterVisitor;
 
     public MoveManager(Dungeon dungeon) {
+        this(dungeon, new DefaultTileCreator());
+    }
+
+    public MoveManager(Dungeon dungeon, TileCreator tileCreator) {
         this.dungeon = dungeon;
-        this.onEnterVisitor = new DamageVisitor(); 
+        this.onEnterVisitor = new DamageVisitor();
+        this.tileCreator = tileCreator;
     }
 
     /**
@@ -25,7 +35,7 @@ public class MoveManager {
      * @return true si le mouvement a été effectué
      */
     public boolean moveHero(Hero hero, int dx, int dy) {
-        Position currentPos = findPositionOf(hero);
+        Position currentPos = PositionFinder.findHeroPosition(dungeon, hero);
         if (currentPos == null) return false;
 
         Position targetPos = new Position(currentPos.x() + dx, currentPos.y() + dy);
@@ -45,21 +55,16 @@ public class MoveManager {
         //  Application des effets de la tile d'arrivée (Visitor)
         targetCell.getTile().accept(onEnterVisitor, targetCell);
 
+        // Si la tuile est consommable, la remplacer
+        Tile currentTile = targetCell.getTile();
+        if (currentTile.isConsumable()) {
+            Tile replacement = currentTile.consume(tileCreator);
+            if (replacement != null) {
+                targetCell.setTile(replacement);
+            }
+        }
+
         return true;
     }
 
-    /**
-     * Trouve la position du héros sur la grille
-     */
-    private Position findPositionOf(Hero hero) {
-        for (int y = 0; y < dungeon.grid().height(); y++) {
-            for (int x = 0; x < dungeon.grid().width(); x++) {
-                Position p = new Position(x, y);
-                if (dungeon.grid().cellAt(p).getOccupant() == hero) {
-                    return p;
-                }
-            }
-        }
-        return null;
-    }
 }

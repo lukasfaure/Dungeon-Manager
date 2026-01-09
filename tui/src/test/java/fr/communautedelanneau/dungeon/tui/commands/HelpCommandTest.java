@@ -12,9 +12,9 @@ class HelpCommandTest {
         assertTrue(out.contains("Commands:"), "Should print header");
         assertTrue(out.contains("help"), "Should list help");
         assertTrue(out.contains("show"), "Should list show");
-        assertTrue(out.contains("place <floor|wall|trap> <x> <y>"), "Should list place usage");
+        assertTrue(out.contains("place <floor|wall|trap|entry|treasure> <x> <y>"), "Should list place usage");
         assertTrue(out.contains("remove <x> <y>"), "Should list remove usage");
-        assertTrue(out.contains("addmonster <x> <y>"), "Should list addmonster usage");
+        assertTrue(out.contains("addmonster <kind> <x> <y>"), "Should list addmonster usage");
         assertTrue(out.contains("quit"), "Should list quit");
     }
 }

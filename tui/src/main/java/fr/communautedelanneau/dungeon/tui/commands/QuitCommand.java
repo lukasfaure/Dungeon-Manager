@@ -1,6 +1,7 @@
 package fr.communautedelanneau.dungeon.tui.commands;
 
 import fr.communautedelanneau.dungeon.tui.TuiController;
+import fr.communautedelanneau.dungeon.tui.render.Ansi;
 
 public class QuitCommand implements Command {
 
@@ -12,7 +13,7 @@ public class QuitCommand implements Command {
 
     @Override
     public void execute() {
-        System.out.println("Bye.");
+        System.out.println(Ansi.YELLOW + "Bye." + Ansi.RESET);
         controller.stop();
     }
 }

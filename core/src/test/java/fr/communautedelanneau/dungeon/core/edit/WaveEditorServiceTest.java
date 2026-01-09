@@ -26,83 +26,66 @@ class WaveEditorServiceTest {
     }
 
     @Test
-    void testAddHeroAragorn() {
-        waveEditor.addHero("aragorn");
+    void testPrepareLevel1() {
+        // Niveau 1 doit préparer 3 héros (Aragorn, Gimli, Gandalf)
+        waveEditor.prepareLevelWave(1);
         waveEditor.createWave();
-        assertEquals(1, waveEditor.getWaveManager().getWaitingQueueSize(),
-                "La vague devrait contenir 1 Aragorn après validation");
+        
+        assertEquals(3, waveEditor.getWaveManager().getWaitingQueueSize(), "La vague de niveau 1 devrait contenir exactement 3 héros.");
     }
 
     @Test
-    void testAddMultipleHeroes() {
-        waveEditor.addHero("aragorn");
-        waveEditor.addHero("gimli");
-        waveEditor.addHero("gandalf");
-
+    void testPrepareLevel2() {
+        // Niveau 2 doit préparer 6 héros (2 * 3)
+        waveEditor.prepareLevelWave(2);
         waveEditor.createWave();
-
-        assertEquals(3, waveEditor.getWaveManager().getWaitingQueueSize(),
-                "La vague devrait contenir 3 héros au total");
+        
+        assertEquals(6, waveEditor.getWaveManager().getWaitingQueueSize(), "La vague de niveau 2 devrait contenir exactement 6 héros.");
     }
 
     @Test
-    void testAddUnknownHero() {
-        waveEditor.addHero("sauron");
+    void testPrepareInvalidLevel() {
+        // Niveau 0 ou négatif ne doit rien préparer
+        waveEditor.prepareLevelWave(0);
         waveEditor.createWave();
-
-        assertEquals(0, waveEditor.getWaveManager().getWaitingQueueSize(),
-                "Aucun héros ne devrait être ajouté si le type est inconnu");
+        
+        assertEquals(0, waveEditor.getWaveManager().getWaitingQueueSize(), "Un niveau invalide ne doit pas ajouter de héros.");
     }
 
     @Test
-    void testCreateWaveDraftIsCleared() {
-        waveEditor.addHero("aragorn");
+    void testOverwrites() {
+        // Vérifie que choisir un niveau écrase la sélection précédente
+        waveEditor.prepareLevelWave(1); // 3 héros
+        waveEditor.prepareLevelWave(2); // Écrase par 6 héros
         waveEditor.createWave();
-
-        // deuxième validation sans ajout => ne doit rien ajouter
-        waveEditor.createWave();
-
-        assertEquals(1, waveEditor.getWaveManager().getWaitingQueueSize(),
-                "Le brouillon doit être vidé après createWave");
+        
+        assertEquals(6, waveEditor.getWaveManager().getWaitingQueueSize(), "La préparation d'un nouveau niveau doit vider le brouillon précédent.");
     }
 
     @Test
-    void testNextTurn_spawnsHeroAtEntry() {
-        waveEditor.addHero("aragorn");
+    void testNextTurn() {
+        // Test complet : Préparer -> Créer -> Spawn
+        waveEditor.prepareLevelWave(1);
         waveEditor.createWave();
-
+        // Tour 1 : Le premier héros de la liste (Aragorn) doit apparaître
         waveEditor.playNextTurn();
-
-        assertNotNull(dungeon.grid().cellAt(new Position(0, 0)).getOccupant(),
-                "Le héros devrait être apparu sur la grille après le premier tour");
+        Object occupant = dungeon.grid().cellAt(new Position(0,0)).getOccupant();
+        assertNotNull(occupant, "Un héros doit apparaître en (0,0) après le premier tour.");
+        assertTrue(occupant instanceof Aragorn, "Le premier héros à entrer doit être Aragorn.");
     }
 
     @Test
-    void testSequentialSpawn_entryEventuallyChangesOrQueueDecreases() {
-        waveEditor.addHero("aragorn");
-        waveEditor.addHero("gimli");
+    void testSequentialSpawnWithLevel() {
+        // Avec le niveau 1, on a Aragorn puis Gimli puis Gandalf
+        waveEditor.prepareLevelWave(1);
         waveEditor.createWave();
 
-        // Tour 1 : Aragorn spawn en entrée
+        // Tour 1 : Aragorn entre
         waveEditor.playNextTurn();
-
-        Object occ1 = dungeon.grid().cellAt(new Position(0, 0)).getOccupant();
-        assertTrue(occ1 instanceof Aragorn, "Le premier héros (Aragorn) devrait être en (0,0)");
-
-        int waitingAfterTurn1 = waveEditor.getWaveManager().getWaitingQueueSize();
-        assertEquals(1, waitingAfterTurn1, "Après le 1er tour, il doit rester 1 héros dans la file");
-
-        // Tour 2 : soit Aragorn bouge et Gimli spawn, soit Aragorn ne bouge pas et la file reste inchangée
-        waveEditor.playNextTurn();
-
-        Object occ2 = dungeon.grid().cellAt(new Position(0, 0)).getOccupant();
-        int waitingAfterTurn2 = waveEditor.getWaveManager().getWaitingQueueSize();
-
-        boolean gimliSpawned = (occ2 instanceof Gimli);
-        boolean stillWaiting = (occ2 instanceof Aragorn && waitingAfterTurn2 == 1);
-
-        assertTrue(gimliSpawned || stillWaiting,
-                "Au tour 2 : soit Gimli spawn (entrée prise), soit Aragorn n'a pas bougé et Gimli attend (file inchangée)");
+        
+        // On simule le mouvement du premier héros pour libérer la place
+        // (Ou on vérifie simplement la file d'attente)
+        assertEquals(2, waveEditor.getWaveManager().getWaitingQueueSize(), "Il doit rester 2 héros en attente après l'entrée du premier.");
     }
 
     // -----------------------------

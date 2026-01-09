@@ -13,7 +13,7 @@ public class FloorTile implements Tile {
 
     @Override
     public String type() {
-        return "FloorTile";
+        return TileType.FLOOR.webId();
     }
 
     @Override

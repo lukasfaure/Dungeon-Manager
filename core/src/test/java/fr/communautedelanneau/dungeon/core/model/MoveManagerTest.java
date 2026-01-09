@@ -13,6 +13,7 @@ import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
 import fr.communautedelanneau.dungeon.core.model.hero.Gimli;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 import fr.communautedelanneau.dungeon.core.model.manager.MoveManager;
+import fr.communautedelanneau.dungeon.core.model.tile.Tile;
 import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
 
 class MoveManagerTest {
@@ -24,7 +25,7 @@ class MoveManagerTest {
 
     @BeforeEach
     void setUp() {
-        // Convention projet : donjon 32x32
+        // Convention projet : donjon 8x8
         dungeon = Dungeon.createDefault();
         moveManager = new MoveManager(dungeon);
 
@@ -72,8 +73,8 @@ class MoveManagerTest {
     @Test
     void testVagueMouvementFluide() {
         // On se place loin des bords pour éviter les blocages
-        Position posGimli = new Position(10, 10);
-        Position posAragorn = new Position(11, 10);
+        Position posGimli = new Position(3, 3);
+        Position posAragorn = new Position(4, 3);
 
         dungeon.grid().cellAt(posGimli).setOccupant(gimli);
         dungeon.grid().cellAt(posAragorn).setOccupant(aragorn);
@@ -85,11 +86,11 @@ class MoveManagerTest {
             moveManager.moveHero(h, 1, 0);
         }
 
-        assertEquals(aragorn, dungeon.grid().cellAt(new Position(12, 10)).getOccupant(),
-                "Aragorn doit avancer en (12,10)");
-        assertEquals(gimli, dungeon.grid().cellAt(new Position(11, 10)).getOccupant(),
-                "Gimli doit suivre en (11,10)");
-        assertTrue(dungeon.grid().cellAt(new Position(10, 10)).isEmpty(),
+        assertEquals(aragorn, dungeon.grid().cellAt(new Position(5, 3)).getOccupant(),
+                "Aragorn doit avancer en (5,3)");
+        assertEquals(gimli, dungeon.grid().cellAt(new Position(4, 3)).getOccupant(),
+                "Gimli doit suivre en (4,3)");
+        assertTrue(dungeon.grid().cellAt(new Position(3, 3)).isEmpty(),
                 "La case de départ de la vague doit être vide");
     }
     @Test
@@ -113,6 +114,38 @@ class MoveManagerTest {
         // Assert
         assertTrue(aBouge, "Le héros doit pouvoir entrer sur une TrapTile (walkable)");
         assertEquals(aragorn, dungeon.grid().cellAt(piege).getOccupant(), "Aragorn doit être sur la case piège");
-        assertEquals(Math.max(0, hpAvant - 10), aragorn.getHp(), "Aragorn doit perdre 10 HP en entrant sur le piège");
+        assertEquals(Math.max(0, hpAvant - 50), aragorn.getHp(), "Aragorn doit perdre 50 HP en entrant sur le piège");
+    }
+
+    @Test
+    void testPiegeEstConsommeEtDevientSolApresPassage() {
+        // Arrange
+        Position depart = new Position(5, 5);
+        Position posPiege = new Position(6, 5); // Juste à droite
+
+        dungeon.grid().cellAt(depart).setOccupant(aragorn);
+        dungeon.grid().cellAt(posPiege).setTile(new TrapTile());
+
+        // Vérification pré-condition : on est bien sûr qu'il y a un piège
+        assertTrue(dungeon.grid().cellAt(posPiege).getTile() instanceof TrapTile, 
+            "La case cible doit contenir un piège avant le mouvement");
+
+        // Act
+        moveManager.moveHero(aragorn, 1, 0);
+
+        // Assert
+        Tile tileApresPassage = dungeon.grid().cellAt(posPiege).getTile();
+
+        // 1. Le héros est bien sur la case
+        assertEquals(aragorn, dungeon.grid().cellAt(posPiege).getOccupant());
+
+        // 2. La tuile n'est plus un piège
+        assertFalse(tileApresPassage instanceof TrapTile, 
+            "Le piège doit avoir disparu");
+
+        // 3. La tuile est devenue un sol (si ta factory crée bien des FloorTile)
+        // Tu peux utiliser instanceof ou .type() selon ton implémentation
+        assertEquals("FloorTile", tileApresPassage.type(), 
+            "Le piège doit être remplacé par un sol");
     }
 }
