@@ -62,3 +62,8 @@ Stabiliser le jeu, finaliser l’intégration **core / tui / web**, et produire 
 ## ⚠️ Hors scope
 - Nouvelles features majeures.
 - Refactorings non critiques.
+
+
+Ce sprint planning définit des objectifs prévisionnels et non des engagements stricts.
+Au cours du sprint, certaines tâches prévues ont pu être réévaluées, reportées ou abandonnées au profit d’autres travaux jugés plus prioritaires (stabilisation, intégration, corrections imprévues, améliorations transverses).
+Les réalisations effectives sont détaillées dans la Sprint Retrospective correspondante.
