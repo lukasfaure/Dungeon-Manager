@@ -150,7 +150,7 @@ Des **tests unitaires** sont fournis pour le module `core`, couvrant notamment :
 Depuis la racine du projet :
 
 ```bash
-mvn test
+mvn clean test
 ```
 ## 🤖 Usage des assistants d’IA
 
@@ -183,14 +183,15 @@ mvn clean package
 ### Lancement de l'interface Terminal 
 
 ```bash
-mvn -pl tui -am exec:java
+mvn -pl tui exec:java "-Dexec.mainClass=fr.communautedelanneau.dungeon.tui.Main"
 ```
 
 ### Lancement de l'interface Web
 
 ```bash
-mvn -pl web -am exec:java
+mvn -f web/pom.xml exec:java
 ```
+
 Puis ouvrir `http://localhost:4567`.
 ## 📂 Documentation
 
