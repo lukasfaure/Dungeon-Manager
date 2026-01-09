@@ -1,0 +1,44 @@
+@startuml
+skinparam style strictuml
+hide footbox
+
+actor Browser
+participant "app.js" as App
+participant "DungeonController" as Controller
+participant "GameFacade" as Facade
+participant "WaveEditorService" as WaveEditor
+participant "WavePreparationService" as Prep
+participant "WaveSimulationService" as Sim
+participant "WaveManager" as Manager
+participant "WebGameObserver" as Observer
+
+== Démarrage d'une vague ==
+Browser -> App : click \"Lancer la vague\"
+App -> Controller : POST /api/wave/start
+Controller -> Facade : startWave()
+Facade -> WaveEditor : tryStartNewWave()
+WaveEditor -> Prep : prepareLevelWave(level+1)
+Prep --> WaveEditor : boolean prepared
+WaveEditor -> WaveEditor : createWave()
+WaveEditor -> Sim : addHeroesToWave(heroes)
+Sim -> Manager : addHeroesToWave(heroes)
+WaveEditor --> Facade : started?
+
+alt vague lancée
+  Facade -> Observer : onWaveStarted()
+  Facade -> Observer : onGameStateChanged()
+  Controller --> App : 200 {success:true}
+  App -> App : play wave music + reset UI
+else échec
+  Controller --> App : 400 {success:false}
+  App -> App : toast erreur
+end
+
+== Notification côté web ==
+App -> Controller : GET /api/events/poll
+Controller -> Observer : pollEvent()
+Observer --> Controller : WaveStartedEvent
+Controller --> App : {type:\"wave_started\"}
+App -> App : refreshStatus()
+
+@enduml

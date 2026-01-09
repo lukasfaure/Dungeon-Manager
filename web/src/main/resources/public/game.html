@@ -26,10 +26,52 @@
   <div id="endgameOverlay" class="endgame-overlay" aria-live="polite">
     <div class="endgame-text">TRÉSOR PILLÉ</div>
     <div class="endgame-sub">Les héros ont atteint la relique</div>
+    <div class="endgame-recap">
+      <div class="recap-title">Récap de la vague</div>
+      <div class="recap-grid">
+        <div class="recap-item">
+          <span class="recap-label">Score vague</span>
+          <span class="recap-value" data-recap="score">—</span>
+        </div>
+        <div class="recap-item">
+          <span class="recap-label">Score total</span>
+          <span class="recap-value" data-recap="total">—</span>
+        </div>
+        <div class="recap-item">
+          <span class="recap-label">Héros tués</span>
+          <span class="recap-value" data-recap="killed">—</span>
+        </div>
+        <div class="recap-item">
+          <span class="recap-label">Budget gagné</span>
+          <span class="recap-value" data-recap="bonus">—</span>
+        </div>
+      </div>
+    </div>
   </div>
     <div id="victoryOverlay" class="endgame-overlay victory" aria-live="polite">
       <div class="endgame-text">VICTOIRE</div>
       <div class="endgame-sub">Tous les héros sont tombés</div>
+      <div class="endgame-recap">
+        <div class="recap-title">Récap de la vague</div>
+        <div class="recap-grid">
+          <div class="recap-item">
+            <span class="recap-label">Score vague</span>
+            <span class="recap-value" data-recap="score">—</span>
+          </div>
+          <div class="recap-item">
+            <span class="recap-label">Score total</span>
+            <span class="recap-value" data-recap="total">—</span>
+          </div>
+          <div class="recap-item">
+            <span class="recap-label">Héros tués</span>
+            <span class="recap-value" data-recap="killed">—</span>
+          </div>
+          <div class="recap-item">
+            <span class="recap-label">Budget gagné</span>
+            <span class="recap-value" data-recap="bonus">—</span>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div id="doorOverlay" class="door-overlay" aria-hidden="true">
@@ -207,7 +249,7 @@
             <div class="tile-preview expand">+</div>
             <div class="tile-info">
               <span class="tile-name">Extension</span>
-              <span class="tile-cost">120g</span>
+              <span class="tile-cost">800</span>
             </div>
           </button>
           <div class="monster-wrapper">

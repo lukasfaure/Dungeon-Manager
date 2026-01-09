@@ -10,11 +10,13 @@ import fr.communautedelanneau.dungeon.core.model.Position;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 import fr.communautedelanneau.dungeon.core.model.monster.Monster;
 import fr.communautedelanneau.dungeon.core.score.ScoreService;
+import fr.communautedelanneau.dungeon.core.app.BudgetBonusCalculator;
 import fr.communautedelanneau.dungeon.web.dto.ActorDto;
 import fr.communautedelanneau.dungeon.web.dto.StatusDto;
 
 public final class GameStatusService {
     private final ScoreService scoreService = new ScoreService();
+    private final BudgetBonusCalculator bonusCalculator = new BudgetBonusCalculator();
 
     public StatusDto buildStatus(GameFacade facade) {
         var dungeon = facade.dungeon();
@@ -41,6 +43,8 @@ public final class GameStatusService {
         var history = waveEditor.getScoreHistory();
         var lastSummary = history.getLastSummary();
         int lastScore = lastSummary != null ? lastSummary.score() : 0;
+        int lastHeroesKilled = lastSummary != null ? lastSummary.result().heroesKilled() : 0;
+        int lastBudgetBonus = bonusCalculator.calculateBonus(lastSummary);
         int totalScore = history.getTotalScore();
         boolean treasureReached = manager.treasureReached();
         if (manager.isWaveEmpty() && lastSummary != null) {
@@ -64,6 +68,8 @@ public final class GameStatusService {
             heroes,
             monsters,
             lastScore,
+            lastHeroesKilled,
+            lastBudgetBonus,
             totalScore,
             currentScore
         );

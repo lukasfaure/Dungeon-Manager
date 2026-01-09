@@ -7,7 +7,9 @@ const state = {
   lastHeroes: [],
   canEdit: true,
   waveEmpty: true,
+  currentLevel: 0,
   treasureReached: false,
+  lastWaveSummary: null,
   actionsSinceSync: 0,
   syncEvery: 25
 };
@@ -58,9 +60,9 @@ let autoSpeedIndex = 1;
 let autoWaveInterval = AUTO_SPEEDS[autoSpeedIndex];
 const HERO_MAX_HP = { aragorn: 120, gandalf: 90, gimli: 170 };
 const MONSTER_STATS = {
-  goblin: { hp: 45, atk: 12, range: 1, cost: 15 },
-  urukhai: { hp: 120, atk: 28, range: 1, cost: 40 },
-  nazgul: { hp: 140, atk: 35, range: 2, cost: 70 }
+  goblin: { hp: 45, atk: 12, range: 1, cost: 35 },
+  urukhai: { hp: 120, atk: 35, range: 1, cost: 120 },
+  nazgul: { hp: 100, atk: 20, range: 2, cost: 1000 }
 };
 
 function normalizeToastMessage(message, type, fallback) {
@@ -1140,13 +1142,25 @@ async function updateStatusPanel() {
     heroEl.innerHTML = formatActors(data.heroes, "hero");
     monsterEl.innerHTML = formatActors(data.monsters, "monster");
     state.treasureReached = !!data.treasureReached;
+    const currentLevel = Number.isFinite(data.level) ? data.level : state.currentLevel;
+    state.currentLevel = currentLevel;
+    const lastScore = Number.isFinite(data.lastScore) ? data.lastScore : 0;
+    const totalScore = Number.isFinite(data.totalScore) ? data.totalScore : lastScore;
+    const lastHeroesKilled = Number.isFinite(data.lastHeroesKilled) ? data.lastHeroesKilled : 0;
+    const lastBudgetBonus = Number.isFinite(data.lastBudgetBonus)
+      ? data.lastBudgetBonus
+      : Math.max(0, (int) (lastScore*0.7));
+    state.lastWaveSummary = {
+      score: lastScore,
+      totalScore,
+      heroesKilled: lastHeroesKilled,
+      budgetBonus: lastBudgetBonus
+    };
     const liveScore = Number.isFinite(data.currentScore) ? data.currentScore : (data.lastScore ?? 0);
     if (waveScoreEl) waveScoreEl.textContent = String(liveScore);
-    if (totalScoreEl) totalScoreEl.textContent = String(data.totalScore ?? 0);
+    if (totalScoreEl) totalScoreEl.textContent = String(totalScore);
     updateEditLockState(data.editing !== false);
     if (!wasEmpty && isEmpty) {
-      const lastScore = Number.isFinite(data.lastScore) ? data.lastScore : 0;
-      const totalScore = Number.isFinite(data.totalScore) ? data.totalScore : lastScore;
       showWaveBanner(`Score vague: ${lastScore} • Total: ${totalScore}`);
       showToast(`Score de vague: ${lastScore}`, "success");
       if (state.treasureReached && !endgameShown) {
@@ -1597,8 +1611,27 @@ async function triggerWaveNext(silent) {
   }
 }
 
+function updateEndgameRecap(overlayId) {
+  const summary = state.lastWaveSummary || {};
+  const score = Number.isFinite(summary.score) ? summary.score : null;
+  const total = Number.isFinite(summary.totalScore) ? summary.totalScore : null;
+  const killed = Number.isFinite(summary.heroesKilled) ? summary.heroesKilled : null;
+  const bonus = Number.isFinite(summary.budgetBonus) ? summary.budgetBonus : null;
+  const overlay = document.getElementById(overlayId);
+  if (!overlay) return;
+  const scoreEl = overlay.querySelector("[data-recap='score']");
+  const totalEl = overlay.querySelector("[data-recap='total']");
+  const killedEl = overlay.querySelector("[data-recap='killed']");
+  const bonusEl = overlay.querySelector("[data-recap='bonus']");
+  if (scoreEl) scoreEl.textContent = score === null ? "—" : String(score);
+  if (totalEl) totalEl.textContent = total === null ? "—" : String(total);
+  if (killedEl) killedEl.textContent = killed === null ? "—" : String(killed);
+  if (bonusEl) bonusEl.textContent = bonus === null ? "—" : String(bonus);
+}
+
 function showEndgameOverlay(title, subtitle) {
   if (endgameShown) return;
+  updateEndgameRecap("endgameOverlay");
   showOverlay("endgameOverlay", title, subtitle);
   endgameShown = true;
   playFailSound();
@@ -1610,6 +1643,7 @@ function showEndgameOverlay(title, subtitle) {
 
 function showVictoryOverlay(title, subtitle) {
   if (victoryShown) return;
+  updateEndgameRecap("victoryOverlay");
   showOverlay("victoryOverlay", title, subtitle);
   victoryShown = true;
   playWinSound();
