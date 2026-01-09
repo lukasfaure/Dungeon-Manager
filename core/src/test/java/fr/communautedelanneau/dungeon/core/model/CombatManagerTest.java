@@ -2,8 +2,8 @@ package fr.communautedelanneau.dungeon.core.model;
 
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +42,7 @@ class CombatManagerTest {
         combatManager.handleMonstersTurn();
 
         // Attaque Nazgul = 35. 120 - 35 = 85.
-        assertEquals(85, aragorn.getHp(), "Aragorn devrait avoir 85 HP après l'attaque du Nazgul");
+        assertEquals(100, aragorn.getHp(), "Aragorn devrait avoir 100 HP après l'attaque du Nazgul");
     }
 
     @Test

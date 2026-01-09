@@ -2,12 +2,12 @@ package fr.communautedelanneau.dungeon.core.model.monster;
 
 public class Nazgul extends Monster {
     public Nazgul() {
-        super(140, 2, 70);
+        super(100, 2, 1000);
     }
 
     @Override
     public int attack() {
-        return 35;
+        return 20;
     }
 
     @Override

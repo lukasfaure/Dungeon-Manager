@@ -16,6 +16,6 @@ public final class BudgetBonusCalculator {
         if (summary == null) {
             return 0;
         }
-        return Math.max(0, summary.score());
+        return Math.max(0, (int) (summary.score()*0.7));
     }
 }

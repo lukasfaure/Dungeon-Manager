@@ -3,12 +3,12 @@ package fr.communautedelanneau.dungeon.core.model.monster;
 public class Urukhai extends Monster {
 
     public Urukhai() {
-         super(120, 1, 40); 
+         super(120, 1, 120); 
     }
 
     @Override
     public int attack() {
-        return 28;
+        return 35;
     }
 
     @Override

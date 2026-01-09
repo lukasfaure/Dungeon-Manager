@@ -14,7 +14,7 @@ class MonsterTest{
         Goblin goblin = new Goblin();
         
         assertEquals(45, goblin.getHp(), "Le Gobelin devrait avoir 45 HP");
-        assertEquals(15, goblin.getCost(), "Le Gobelin devrait coûter 15");
+        assertEquals(35, goblin.getCost(), "Le Gobelin devrait coûter 35");
         assertEquals(1, goblin.getPortee(), "Le Gobelin devrait avoir une portée de 1");
         assertEquals(12, goblin.attack(), "L'attaque du Gobelin devrait être de 12");
     }
