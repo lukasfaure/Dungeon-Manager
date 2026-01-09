@@ -48,22 +48,25 @@
 | US1  | Comprendre le sujet et définir le périmètre MVP                  | DAY_1        | Haute    | DONE |
 | US2  | Définir l’architecture globale et le modèle de domaine           | DAY_1        | Haute    | DONE |
 | US3  | Mettre en place le dépôt Git et l’organisation du projet          | DAY_1        | Haute    | DONE |
-| US4  | Implémenter la grille du donjon                                   | DAY_2        | Haute    | TODO |
-| US5  | Implémenter les cases (murs, pièges, entrée, trésor)              | DAY_2        | Haute    | TODO |
-| US6  | Implémenter le héros et ses déplacements                          | DAY_2        | Haute    | TODO |
-| US7  | Implémenter la stratégie IA “plus court chemin”                   | DAY_2        | Haute    | TODO |
-| US8  | Appliquer les effets des cases (dégâts, victoire/défaite)        | DAY_2        | Haute    | TODO |
-| US9  | Écrire les premiers tests unitaires du moteur                     | DAY_2        | Haute    | TODO |
-| US10 | Implémenter la deuxième stratégie IA                              | DAY_3        | Moyenne  | TODO |
-| US11 | Calculer et afficher le score de fin de vague                     | DAY_3        | Moyenne  | TODO |
-| US12 | Sauvegarder et charger un donjon                                  | DAY_3        | Moyenne  | TODO |
-| US13 | Implémenter l’interface terminal (éditeur + simulation)           | DAY_3        | Haute    | TODO |
-| US14 | Implémenter l’interface Web                                       | DAY_4        | Haute    | TODO |
-| US15 | Synchronisation modèle ↔ vues (Observer ou équivalent)            | DAY_4        | Moyenne  | TODO |
-| US16 | Ajouter des fonctionnalités optionnelles (si temps)              | DAY_4        | Basse    | TODO |
-| US17 | Stabilisation, refactoring et nettoyage du code                   | DAY_5        | Haute    | TODO |
-| US18 | Finalisation de la documentation                                  | DAY_5        | Haute    | TODO |
-| US19 | Préparation de la vidéo de démonstration                           | DAY_5        | Haute    | TODO |
+| US4  | Implémenter la grille du donjon                                   | DAY_2        | Haute    | DONE |
+| US5  | Implémenter les cases (murs, pièges, entrée, trésor)              | DAY_2        | Haute    | DONE |
+| US6  | Implémenter le héros et ses déplacements                          | DAY_2        | Haute    | DONE |
+| US7  | Implémenter la stratégie IA “plus court chemin”                   | DAY_2        | Haute    | DONE |
+| US8  | Appliquer les effets des cases (dégâts, victoire/défaite)        | DAY_2        | Haute    | DONE |
+| US9  | Écrire les premiers tests unitaires du moteur                     | DAY_2        | Haute    | DONE |
+| US9b | Implémenter les services métier (Move, Combat, Budget)           | DAY_2 | Haute | DONE |
+| US9c | Structurer la boucle de simulation du moteur                     | DAY_2 | Haute | DONE |
+| US9d | Initialiser le module Web (API + DTO + structure)                | DAY_2 | Moyenne | DONE |
+| US10 | Implémenter la deuxième stratégie IA                              | DAY_3        | Moyenne  | DONE |
+| US11 | Calculer et afficher le score de fin de vague                     | DAY_3        | Moyenne  | DONE |
+| US12 | Sauvegarder et charger un donjon                                  | DAY_3        | Moyenne  | DONE |
+| US13 | Implémenter l’interface terminal (éditeur + simulation)           | DAY_3        | Haute    | DONE |
+| US14 | Implémenter l’interface Web                                       | DAY_4        | Haute    | DONE |
+| US15 | Synchronisation modèle ↔ vues (Observer ou équivalent)            | DAY_4        | Moyenne  | DONE |
+| US16 | Ajouter des fonctionnalités optionnelles (si temps)              | DAY_4        | Basse    | DONE |
+| US17 | Stabilisation, refactoring et nettoyage du code                   | DAY_5        | Haute    | DONE |
+| US18 | Finalisation de la documentation                                  | DAY_5        | Haute    | DONE |
+| US19 | Préparation de la vidéo de démonstration                           | DAY_5        | Haute    | DONE |
 
 ---
 
@@ -154,3 +157,8 @@
 - Ajouter davantage de tests (cas limites)
 - Optimiser les algorithmes de pathfinding
 - Ajouter des statistiques avancées sur les vagues
+
+
+Cette roadmap présente une vision globale et évolutive du projet.
+L’état des user stories (TODO / DOING / DONE) reflète une intention de progression à un instant donné et peut évoluer en fonction des choix techniques, des contraintes rencontrées et des arbitrages effectués pendant les sprints.
+Certaines fonctionnalités ont pu être développées en avance, différemment ou en dehors du périmètre initialement prévu.

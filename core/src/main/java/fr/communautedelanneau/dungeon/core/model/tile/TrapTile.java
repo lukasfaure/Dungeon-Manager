@@ -9,9 +9,9 @@ public class TrapTile implements Tile {
     private final int cost;
     //private final List<Effect> effects = new ArrayList<>();
 
-    public TrapTile(int damage, int cost) {
-        this.damage = damage;
-        this.cost = cost;
+    public TrapTile() {
+        this.damage = 50;
+        this.cost = 100;
         //this.effects = effects;
     }
 
@@ -25,7 +25,7 @@ public class TrapTile implements Tile {
     */
     @Override
     public String type() {
-        return "TrapTile";
+        return TileType.TRAP.webId();
     }
 
     @Override
@@ -42,5 +42,14 @@ public class TrapTile implements Tile {
     public void accept(TileVisitor visitor, Cell cell) {
         visitor.visit(this, cell);
     }
-    
+
+    @Override
+    public boolean isConsumable() {
+        return true;
+    }
+
+    @Override
+    public Tile consume(fr.communautedelanneau.dungeon.core.factory.tile.TileCreator tileCreator) {
+        return tileCreator.createFloor();
+    }
 }

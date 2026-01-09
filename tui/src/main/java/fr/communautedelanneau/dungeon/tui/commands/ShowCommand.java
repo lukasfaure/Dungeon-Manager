@@ -5,11 +5,15 @@ import fr.communautedelanneau.dungeon.tui.render.DungeonRenderer;
 
 public class ShowCommand implements Command {
 
+    private final GameFacade facade;
+
+    public ShowCommand(GameFacade facade) {
+        this.facade = facade;
+    }
+
     @Override
     public void execute() {
-        GameFacade facade = GameFacade.getInstance();
-        //int budget = facade.editor().remainingBudget();
-        //DungeonRenderer.render(facade.dungeon(), budget);
-        DungeonRenderer.render(facade.dungeon(),100);
+        int budget = facade.editor().budgetManager().remaining();
+        DungeonRenderer.render(facade.dungeon(), budget);
     }
 }

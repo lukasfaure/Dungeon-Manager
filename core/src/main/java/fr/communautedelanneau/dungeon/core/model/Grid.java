@@ -18,7 +18,7 @@ public final class Grid {
 
         for (int y = 0; y<height; y++){
             for (int x = 0; x<width; x++){
-                FloorTile floor =  new FloorTile(0);
+                FloorTile floor =  new FloorTile();
                 cells[y][x] = new Cell(new Position(x,y),floor);
             }
         }

@@ -2,6 +2,7 @@ package fr.communautedelanneau.dungeon.core.ai;
 
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
 import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.core.model.PositionFinder;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 import fr.communautedelanneau.dungeon.core.model.manager.MoveManager;
 
@@ -18,7 +19,7 @@ public final class HeroAiService {
     }
 
     public boolean step(Hero hero) {
-        Position from = findPositionOf(hero);
+        Position from = PositionFinder.findHeroPosition(dungeon, hero);
         if (from == null) return false;
 
         Position target = dungeon.treasure();
@@ -31,13 +32,4 @@ public final class HeroAiService {
         return moveManager.moveHero(hero, dx, dy);
     }
 
-    private Position findPositionOf(Hero hero) {
-        for (int y = 0; y < dungeon.grid().height(); y++) {
-            for (int x = 0; x < dungeon.grid().width(); x++) {
-                Position p = new Position(x, y);
-                if (dungeon.grid().cellAt(p).getOccupant() == hero) return p;
-            }
-        }
-        return null;
-    }
 }

@@ -4,6 +4,9 @@
 target/
 */target/
 *.class
+mvnw
+mvnw.cmd
+.mvn\wrapper/
 
 # ======================
 # Logs
@@ -31,3 +34,6 @@ Thumbs.db
 # ======================
 node_modules/
 dist/
+core/saves/*.json
+plantuml-1.2025.10.jar
+sujet-codingweek-2026-x.pdf

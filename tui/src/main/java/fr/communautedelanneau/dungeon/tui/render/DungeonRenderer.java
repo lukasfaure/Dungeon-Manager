@@ -9,15 +9,8 @@ public final class DungeonRenderer {
 
     private DungeonRenderer() {}
 
-    private static final int DUNGEON_SIZE = 32;
-
     public static void render(Dungeon dungeon, int remainingBudget) {
         Grid grid = dungeon.grid();
-
-        // Convention projet : grille fixe 32x32
-        if (grid.width() != DUNGEON_SIZE || grid.height() != DUNGEON_SIZE) {
-            System.out.println("[WARNING] Dungeon size is " + grid.width() + "x" + grid.height() + ", expected 32x32.");
-        }
 
         System.out.println();
         System.out.println("Dungeon Manager — TUI");
@@ -27,8 +20,8 @@ public final class DungeonRenderer {
         System.out.println();
 
         
-        int w = Math.min(grid.width(), DUNGEON_SIZE);
-        int h = Math.min(grid.height(), DUNGEON_SIZE);
+        int w = grid.width();
+        int h = grid.height();
 
         // Axe X (2 lignes : dizaines puis unités)
         // Axe X (indices colonnes)
