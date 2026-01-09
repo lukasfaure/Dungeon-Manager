@@ -12,5 +12,8 @@ public record StatusDto(
     List<ActorDto> heroes,
     List<ActorDto> monsters,
     int lastScore,
-    int totalScore
+    int lastHeroesKilled,
+    int lastBudgetBonus,
+    int totalScore,
+    int currentScore
 ) { }

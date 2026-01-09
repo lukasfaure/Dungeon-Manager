@@ -2,7 +2,7 @@ package fr.communautedelanneau.dungeon.core.model.monster;
 
 public class Goblin extends Monster {
     public Goblin() {
-        super(45, 1, 15);
+        super(45, 1, 35);
     }
 
     @Override
@@ -17,6 +17,6 @@ public class Goblin extends Monster {
 
     @Override
     public String type(){
-        return "goblin";
+        return MonsterType.GOBLIN.id();
     }
 }

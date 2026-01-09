@@ -38,7 +38,7 @@ Il est donc nécessaire de distinguer clairement :
 
 ### 1) Représentation du donjon comme un monde discret
 Le donjon est modélisé comme une grille 2D discrète :
-- taille fixe **32×32** (choix volontaire de simplicité) ;
+- grille carrée (NxN), initialisée en **8×8** et redimensionnable (pas de 2, min 4×4) ;
 - coordonnées entières via `Position (x, y)` ;
 - accès aux cases par leurs coordonnées.
 
@@ -73,11 +73,11 @@ Les règles sont volontairement déléguées à des services spécialisés.
 Une `Cell` contient :
 - exactement une `Tile` ;
 - au plus un occupant de type `Occupant` (héros) ;
-- zéro ou plusieurs `Monster` (monstres empilables).
+- au plus un `Monster` (monstre sur la case).
 
 Ce choix permet :
 - une gestion simple du déplacement du héros ;
-- des combats plus riches via l’empilement des monstres ;
+- des combats via la présence de monstres sur certaines cases ;
 - une évolution future sans remise en cause du modèle.
 
 ---
@@ -94,10 +94,8 @@ Une `Tile` décrit :
 - ses effets potentiels (appliqués via un Visitor).
 
 Décision importante :
-- le module `core` ne contient **aucune représentation visuelle**
-  (pas de symbole, pas de couleur).
-
-La représentation est une responsabilité exclusive des interfaces.
+- la représentation graphique (textures, couleurs, UI Web) reste une responsabilité des interfaces ;
+- le `core` expose des identifiants stables (ex. `TileType`, `MonsterType`) et des symboles ASCII utiles pour la TUI.
 
 ---
 
@@ -107,7 +105,7 @@ Les entités mobiles sont séparées du terrain :
 - `Monster` représente des entités hostiles ou passives.
 
 Points clés :
-- les monstres peuvent être multiples sur une même cellule ;
+- un monstre maximum par cellule (implémentation actuelle) ;
 - le héros est unique par cellule ;
 - les entités n’ont aucune connaissance directe des interfaces utilisateur.
 
@@ -128,7 +126,7 @@ Le problème métier distingue explicitement deux phases :
 - application des effets des tuiles ;
 - interactions avec les monstres.
 
-→ gérées par des services dédiés (`WaveSimulator`, stratégies d’IA).
+→ gérées par des services dédiés (`WaveEditorService` / `WaveSimulationService`, stratégies d’IA).
 
 Cette séparation évite :
 - la pollution du modèle par des règles contextuelles ;
@@ -203,8 +201,7 @@ Option rejetée.
 ### Points de vigilance
 - discipline nécessaire pour ne pas réintroduire des règles d’édition
   directement dans le modèle ;
-- la taille fixe 32×32 devra être revue si une configuration dynamique
-  est souhaitée.
+- la taille initiale (8×8) et les règles de redimensionnement doivent rester cohérentes entre moteur et interfaces.
 
 ---
 

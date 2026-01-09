@@ -11,22 +11,18 @@ import com.google.gson.Gson;
 
 import fr.communautedelanneau.dungeon.core.app.GameFacade;
 import fr.communautedelanneau.dungeon.core.edit.EditResult;
-import fr.communautedelanneau.dungeon.core.model.Cell;
-import fr.communautedelanneau.dungeon.core.model.Grid;
 import fr.communautedelanneau.dungeon.core.model.Position;
-import fr.communautedelanneau.dungeon.core.model.hero.Hero;
-import fr.communautedelanneau.dungeon.core.model.monster.Monster;
 import fr.communautedelanneau.dungeon.web.adapter.WebTileAdapter;
-import fr.communautedelanneau.dungeon.web.dto.ActorDto;
 import fr.communautedelanneau.dungeon.web.dto.BudgetDto;
 import fr.communautedelanneau.dungeon.web.dto.DungeonDtoMapper;
 import fr.communautedelanneau.dungeon.web.dto.EditResultDto;
 import fr.communautedelanneau.dungeon.web.dto.MonsterRequest;
 import fr.communautedelanneau.dungeon.web.dto.SaveRequest;
-import fr.communautedelanneau.dungeon.web.dto.StatusDto;
 import fr.communautedelanneau.dungeon.web.dto.StrategyRequest;
 import fr.communautedelanneau.dungeon.web.dto.TileEditRequest;
 import fr.communautedelanneau.dungeon.web.dto.WaveStatusDto;
+import fr.communautedelanneau.dungeon.web.WebGameObserver;
+import fr.communautedelanneau.dungeon.web.service.GameStatusService;
 import static spark.Spark.delete;
 import static spark.Spark.get;
 import static spark.Spark.post;
@@ -34,23 +30,24 @@ import static spark.Spark.post;
 public final class DungeonController {
 
     private static final Gson gson = new Gson();
+    private static final GameStatusService statusService = new GameStatusService();
 
     private DungeonController() {}
 
-    public static void registerRoutes() {
+public static void registerRoutes(GameFacade facade, WebGameObserver observer) {
 
         get("/api/health", (req, res) -> "ok");
 
         get("/api/dungeon", (req, res) -> {
             res.type("application/json");
-            var dungeon = GameFacade.getInstance().dungeon();
+            var dungeon = facade.dungeon();
             var dto = DungeonDtoMapper.toDto(dungeon);
             return gson.toJson(dto);
         });
 
         get("/api/budget", (req, res) -> {
             res.type("application/json");
-            int remaining = GameFacade.getInstance().editor().budgetManager().remaining();
+            int remaining = facade.editor().budgetManager().remaining();
             return gson.toJson(new BudgetDto(remaining));
         });
 
@@ -74,7 +71,6 @@ public final class DungeonController {
                     return gson.toJson(EditResultDto.ko("BAD_REQUEST", "Body JSON invalide"));
                 }
 
-                var facade = GameFacade.getInstance();
                 var pos = new Position(body.x(), body.y());
 
                 // UI: "WallTile" -> Core: "wall"
@@ -100,7 +96,6 @@ public final class DungeonController {
 
         post("/api/dungeon/expand", (req, res) -> {
             res.type("application/json");
-            var facade = GameFacade.getInstance();
             EditResult result = facade.upgradeSize();
             if (result.success) {
                 return gson.toJson(EditResultDto.ok(result.message));
@@ -119,7 +114,6 @@ public final class DungeonController {
                     return gson.toJson(EditResultDto.ko("BAD_REQUEST", "Body JSON invalide"));
                 }
 
-                var facade = GameFacade.getInstance();
                 var pos = new Position(body.x(), body.y());
 
                 EditResult result = facade.addMonster(pos, body.monsterType());
@@ -154,7 +148,6 @@ public final class DungeonController {
                 int x = Integer.parseInt(xs);
                 int y = Integer.parseInt(ys);
 
-                var facade = GameFacade.getInstance();
 
                
                 EditResult result = facade.remove(new Position(x, y));
@@ -180,7 +173,7 @@ public final class DungeonController {
 
         get("/api/wave", (req, res) -> {
             res.type("application/json");
-            var waveEditor = GameFacade.getInstance().waveEditor();
+            var waveEditor = facade.waveEditor();
             var manager = waveEditor.getWaveManager();
             return gson.toJson(new WaveStatusDto(
                 waveEditor.getCurrentLevel(),
@@ -191,56 +184,12 @@ public final class DungeonController {
 
         get("/api/status", (req, res) -> {
             res.type("application/json");
-            var facade = GameFacade.getInstance();
-            var dungeon = facade.dungeon();
-            Grid grid = dungeon.grid();
-            List<ActorDto> heroes = new ArrayList<>();
-            List<ActorDto> monsters = new ArrayList<>();
-
-            for (int y = 0; y < grid.height(); y++) {
-                for (int x = 0; x < grid.width(); x++) {
-                    Cell cell = grid.cellAt(new Position(x, y));
-                    var occ = cell.getOccupant();
-                    if (occ instanceof Hero hero) {
-                        heroes.add(new ActorDto(hero.type(), hero.getHp(), x, y));
-                    }
-                    Monster monster = cell.getMonsters();
-                    if (monster != null) {
-                        monsters.add(new ActorDto(monster.type(), monster.getHp(), x, y));
-                    }
-                }
-            }
-
-            var waveEditor = facade.waveEditor();
-            var manager = waveEditor.getWaveManager();
-            var history = waveEditor.getScoreHistory();
-            var lastSummary = history.getLastSummary();
-            int lastScore = lastSummary != null ? lastSummary.score() : 0;
-            int totalScore = history.getTotalScore();
-            if (lastScore < 0) lastScore = 0;
-            if (totalScore < 0) totalScore = 0;
-            boolean treasureReached = manager.treasureReached();
-            if (manager.isWaveEmpty() && lastSummary != null) {
-                treasureReached = lastSummary.result().treasureReached();
-            }
-
-            return gson.toJson(new StatusDto(
-                facade.editor().budgetManager().remaining(),
-                waveEditor.getCurrentLevel(),
-                manager.getWaitingQueueSize(),
-                manager.isWaveEmpty(),
-                facade.canEdit(),
-                treasureReached,
-                heroes,
-                monsters,
-                lastScore,
-                totalScore
-            ));
+            return gson.toJson(statusService.buildStatus(facade));
         });
 
         get("/api/strategy", (req, res) -> {
             res.type("application/json");
-            String name = GameFacade.getInstance().waveEditor().getStrategyName();
+            String name = facade.waveEditor().getStrategyName();
             return gson.toJson(new StrategyRequest(name));
         });
 
@@ -251,7 +200,7 @@ public final class DungeonController {
                 res.status(400);
                 return gson.toJson(EditResultDto.ko("BAD_REQUEST", "Stratégie manquante"));
             }
-            EditResult result = GameFacade.getInstance().setHeroStrategy(body.name());
+            EditResult result = facade.setHeroStrategy(body.name());
             if (!result.success) {
                 res.status(400);
                 return gson.toJson(EditResultDto.ko("STRATEGY_FAILED", result.message));
@@ -261,7 +210,7 @@ public final class DungeonController {
 
         post("/api/wave/start", (req, res) -> {
             res.type("application/json");
-            EditResult result = GameFacade.getInstance().startWave();
+            EditResult result = facade.startWave();
             if (!result.success) {
                 res.status(400);
                 return gson.toJson(EditResultDto.ko("WAVE_START_FAILED", result.message));
@@ -271,7 +220,7 @@ public final class DungeonController {
 
         post("/api/wave/abort", (req, res) -> {
             res.type("application/json");
-            EditResult result = GameFacade.getInstance().abortWave();
+            EditResult result = facade.abortWave();
             if (!result.success) {
                 res.status(400);
                 return gson.toJson(EditResultDto.ko("WAVE_ABORT_FAILED", result.message));
@@ -282,16 +231,22 @@ public final class DungeonController {
         post("/api/wave/next", (req, res) -> {
             res.type("application/json");
             try {
-                var facade = GameFacade.getInstance();
                 if (facade.canEdit()) {
                     res.status(400);
                     return gson.toJson(EditResultDto.ko("NO_WAVE", "Aucune vague en cours."));
                 }
                 var waveEditor = facade.waveEditor();
                 facade.nextTurn();
-                String event = waveEditor.consumeLastEvent();
+                var event = waveEditor.consumeLastEvent();
                 int waiting = waveEditor.getWaveManager().getWaitingQueueSize();
-                String msg = event != null ? event : "Tour simulé. Héros en attente : " + waiting;
+                String msg;
+                if (event instanceof fr.communautedelanneau.dungeon.core.model.events.TreasureReachedEvent) {
+                    msg = "Défaite : le trésor a été atteint.";
+                } else if (event instanceof fr.communautedelanneau.dungeon.core.model.events.HeroDiedEvent) {
+                    msg = "Un héros est mort.";
+                } else {
+                    msg = "Tour simulé. Héros en attente : " + waiting;
+                }
                 return gson.toJson(EditResultDto.ok(msg));
             } catch (Exception e) {
                 res.status(500);
@@ -338,17 +293,17 @@ public final class DungeonController {
                 res.status(400);
                 return gson.toJson(EditResultDto.ko("SAVE_EXISTS", "Une sauvegarde existe déjà"));
             }
-            GameFacade.getInstance().saveGame(name);
-            if (!Files.exists(target)) {
+            var result = facade.saveGame(name);
+            if (!result.success) {
                 res.status(500);
-                return gson.toJson(EditResultDto.ko("SAVE_FAILED", "Sauvegarde impossible"));
+                return gson.toJson(EditResultDto.ko("SAVE_FAILED", result.message));
             }
-            return gson.toJson(EditResultDto.ok("Sauvegarde créée"));
+            return gson.toJson(EditResultDto.ok(result.message));
         });
 
         post("/api/load", (req, res) -> {
             res.type("application/json");
-            if (!GameFacade.getInstance().canEdit()) {
+            if (!facade.canEdit()) {
                 res.status(400);
                 return gson.toJson(EditResultDto.ko("WAVE_RUNNING", "Impossible de charger pendant une vague."));
             }
@@ -370,14 +325,60 @@ public final class DungeonController {
                 res.status(404);
                 return gson.toJson(EditResultDto.ko("SAVE_NOT_FOUND", "Sauvegarde introuvable"));
             }
-            GameFacade.getInstance().loadGame(name);
-            return gson.toJson(EditResultDto.ok("Sauvegarde chargée"));
+            var result = facade.loadGame(name);
+            if (!result.success) {
+                res.status(500);
+                return gson.toJson(EditResultDto.ko("LOAD_FAILED", result.message));
+            }
+            return gson.toJson(EditResultDto.ok(result.message));
         });
 
         post("/api/reset", (req, res) -> {
             res.type("application/json");
-            GameFacade.getInstance().reset();
+            facade.reset();
             return gson.toJson(EditResultDto.ok("Réinitialisation effectuée"));
         });
+
+        // Endpoint pour récupérer les événements (polling léger côté client)
+        // Alternative à SSE pour compatibilité avec SparkJava
+        get("/api/events/poll", (req, res) -> {
+            res.type("application/json");
+            var event = observer.pollEvent();
+            if (event == null) {
+                return gson.toJson(new java.util.HashMap<String, Object>() {{
+                    put("type", "none");
+                }});
+            }
+            return gson.toJson(formatEventJson(event));
+        });
+    }
+
+    private static java.util.Map<String, Object> formatEventJson(fr.communautedelanneau.dungeon.core.model.events.GameEvent event) {
+        if (event instanceof WebGameObserver.WaveStartedEvent) {
+            return new java.util.HashMap<String, Object>() {{
+                put("type", "wave_started");
+            }};
+        } else if (event instanceof WebGameObserver.WaveEndedEvent) {
+            WebGameObserver.WaveEndedEvent e = (WebGameObserver.WaveEndedEvent) event;
+            var summary = e.getSummary();
+            return new java.util.HashMap<String, Object>() {{
+                put("type", "wave_ended");
+                put("heroesEngaged", summary.result().heroesEngaged());
+                put("heroesKilled", summary.result().heroesKilled());
+                put("treasureReached", summary.result().treasureReached());
+                put("score", summary.score());
+            }};
+        } else if (event instanceof WebGameObserver.TurnPlayedEvent) {
+            return new java.util.HashMap<String, Object>() {{
+                put("type", "turn_played");
+            }};
+        } else if (event instanceof WebGameObserver.GameStateChangedEvent) {
+            return new java.util.HashMap<String, Object>() {{
+                put("type", "game_state_changed");
+            }};
+        }
+        return new java.util.HashMap<String, Object>() {{
+            put("type", "unknown");
+        }};
     }
 }

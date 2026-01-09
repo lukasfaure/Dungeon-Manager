@@ -7,7 +7,9 @@ const state = {
   lastHeroes: [],
   canEdit: true,
   waveEmpty: true,
+  currentLevel: 0,
   treasureReached: false,
+  lastWaveSummary: null,
   actionsSinceSync: 0,
   syncEvery: 25
 };
@@ -58,17 +60,56 @@ let autoSpeedIndex = 1;
 let autoWaveInterval = AUTO_SPEEDS[autoSpeedIndex];
 const HERO_MAX_HP = { aragorn: 120, gandalf: 90, gimli: 170 };
 const MONSTER_STATS = {
-  goblin: { hp: 45, atk: 12, range: 1, cost: 15 },
-  urukhai: { hp: 120, atk: 28, range: 1, cost: 40 },
-  nazgul: { hp: 140, atk: 35, range: 2, cost: 70 }
+  goblin: { hp: 45, atk: 12, range: 1, cost: 35 },
+  urukhai: { hp: 120, atk: 35, range: 1, cost: 120 },
+  nazgul: { hp: 100, atk: 20, range: 2, cost: 1000 }
 };
 
-function showToast(message, type = "info") {
+function normalizeToastMessage(message, type, fallback) {
+  let text = typeof message === "string" ? message.trim() : "";
+  if (!text && typeof fallback === "string") {
+    text = fallback.trim();
+  }
+  if (!text) return "";
+  if (text.startsWith("{") || text.includes("\"message\"")) {
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && typeof parsed.message === "string") {
+        text = parsed.message.trim();
+      }
+    } catch {
+      const match = text.match(/"message"\s*:\s*"([^"]+)"/);
+      if (match && match[1]) {
+        text = match[1].trim();
+      }
+    }
+  }
+  if (type === "error") {
+    text = text.replace(/\s*\(.*?\)\s*$/, "").trim();
+  }
+  if (text === "Action impossible") {
+    return "Action impossible pour le moment.";
+  }
+  if (text === "Réponse invalide") {
+    return "Réponse serveur invalide.";
+  }
+  if (text === "Erreur serveur") {
+    return "Erreur serveur. Réessaie.";
+  }
+  if (text === "Erreur réseau") {
+    return "Connexion perdue. Réessaie.";
+  }
+  return text;
+}
+
+function showToast(message, type = "info", fallback) {
   const container = document.getElementById("toast-container");
   if (!container) return;
+  const text = normalizeToastMessage(message, type, fallback);
+  if (!text) return;
   const toast = document.createElement("div");
   toast.className = `toast ${type}`;
-  toast.textContent = message;
+  toast.textContent = text;
   container.appendChild(toast);
   setTimeout(() => {
     toast.style.animation = "fadeOut 0.3s forwards";
@@ -1023,7 +1064,59 @@ window.addEventListener("DOMContentLoaded", () => {
   snapZoom();
   setAutoWaveSpeed(autoSpeedIndex);
   updateMonsterStatsUI();
+  connectSSE(); // Connexion Server-Sent Events pour les notifications en temps réel
 });
+
+let eventPollingInterval = null;
+
+function connectSSE() {
+  // Utiliser un polling léger optimisé au lieu de SSE pur
+  // (plus compatible avec SparkJava)
+  if (eventPollingInterval) {
+    clearInterval(eventPollingInterval);
+  }
+  
+  async function pollEvents() {
+    try {
+      const res = await fetch("/api/events/poll");
+      if (!res.ok) return;
+      const data = await res.json();
+      
+      if (data.type === "none") {
+        return; // Pas d'événement
+      }
+      
+      switch (data.type) {
+        case "wave_started":
+          console.log("Wave started event");
+          refreshStatus();
+          break;
+        case "wave_ended":
+          console.log("Wave ended event", data);
+          refreshStatus();
+          if (data.score !== undefined) {
+            showToast(`Score de vague: ${data.score}`, "success");
+          }
+          break;
+        case "turn_played":
+          // Rafraîchir le statut après chaque tour
+          refreshStatus();
+          break;
+        case "game_state_changed":
+          console.log("Game state changed event");
+          refreshStatus();
+          loadDungeon(); // Recharger le donjon complet
+          break;
+      }
+    } catch (e) {
+      console.error("Event polling error", e);
+    }
+  }
+  
+  // Polling toutes les 500ms (plus efficace que le polling précédent de 2s)
+  eventPollingInterval = setInterval(pollEvents, 500);
+  pollEvents(); // Premier appel immédiat
+}
 
 async function refreshStatus() {
   updateStatusPanel();
@@ -1037,29 +1130,44 @@ async function updateStatusPanel() {
   const waveScoreEl = document.getElementById("waveScore");
   const totalScoreEl = document.getElementById("totalScore");
   if (!budgetEl || !waveEl || !heroEl || !monsterEl) return;
+  const wasEmpty = !!state.waveEmpty;
   try {
     const res = await fetch("/api/status");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     budgetEl.textContent = String(data.budget);
-    const empty = data.empty ? "Terminée" : "En cours";
+    const isEmpty = !!data.empty;
+    const empty = isEmpty ? "Terminée" : "En cours";
     waveEl.textContent = `Niv ${data.level} (${data.waiting}) • ${empty}`;
     heroEl.innerHTML = formatActors(data.heroes, "hero");
     monsterEl.innerHTML = formatActors(data.monsters, "monster");
     state.treasureReached = !!data.treasureReached;
-    if (state.treasureReached && !endgameShown) {
-      showEndgameOverlay("TRÉSOR PILLÉ", "Les héros ont atteint la relique");
-    }
-    if (waveScoreEl) waveScoreEl.textContent = String(data.lastScore ?? 0);
-    if (totalScoreEl) totalScoreEl.textContent = String(data.totalScore ?? 0);
+    const currentLevel = Number.isFinite(data.level) ? data.level : state.currentLevel;
+    state.currentLevel = currentLevel;
+    const lastScore = Number.isFinite(data.lastScore) ? data.lastScore : 0;
+    const totalScore = Number.isFinite(data.totalScore) ? data.totalScore : lastScore;
+    const lastHeroesKilled = Number.isFinite(data.lastHeroesKilled) ? data.lastHeroesKilled : 0;
+    const lastBudgetBonus = Number.isFinite(data.lastBudgetBonus)
+      ? data.lastBudgetBonus
+      : Math.max(0, (int) (lastScore*0.7));
+    state.lastWaveSummary = {
+      score: lastScore,
+      totalScore,
+      heroesKilled: lastHeroesKilled,
+      budgetBonus: lastBudgetBonus
+    };
+    const liveScore = Number.isFinite(data.currentScore) ? data.currentScore : (data.lastScore ?? 0);
+    if (waveScoreEl) waveScoreEl.textContent = String(liveScore);
+    if (totalScoreEl) totalScoreEl.textContent = String(totalScore);
     updateEditLockState(data.editing !== false);
-    if (state.waveEmpty === false && data.empty === true) {
-      const lastScore = Number.isFinite(data.lastScore) ? data.lastScore : 0;
-      const totalScore = Number.isFinite(data.totalScore) ? data.totalScore : lastScore;
+    if (!wasEmpty && isEmpty) {
       showWaveBanner(`Score vague: ${lastScore} • Total: ${totalScore}`);
       showToast(`Score de vague: ${lastScore}`, "success");
+      if (state.treasureReached && !endgameShown) {
+        showEndgameOverlay("TRÉSOR PILLÉ", "Les héros ont atteint la relique");
+      }
     }
-    state.waveEmpty = !!data.empty;
+    state.waveEmpty = isEmpty;
     state.lastHeroes = Array.isArray(data.heroes) ? data.heroes.slice() : [];
     if (data.empty && editMusic) {
       if (waveMusic && !waveMusic.paused) waveMusic.pause();
@@ -1503,8 +1611,27 @@ async function triggerWaveNext(silent) {
   }
 }
 
+function updateEndgameRecap(overlayId) {
+  const summary = state.lastWaveSummary || {};
+  const score = Number.isFinite(summary.score) ? summary.score : null;
+  const total = Number.isFinite(summary.totalScore) ? summary.totalScore : null;
+  const killed = Number.isFinite(summary.heroesKilled) ? summary.heroesKilled : null;
+  const bonus = Number.isFinite(summary.budgetBonus) ? summary.budgetBonus : null;
+  const overlay = document.getElementById(overlayId);
+  if (!overlay) return;
+  const scoreEl = overlay.querySelector("[data-recap='score']");
+  const totalEl = overlay.querySelector("[data-recap='total']");
+  const killedEl = overlay.querySelector("[data-recap='killed']");
+  const bonusEl = overlay.querySelector("[data-recap='bonus']");
+  if (scoreEl) scoreEl.textContent = score === null ? "—" : String(score);
+  if (totalEl) totalEl.textContent = total === null ? "—" : String(total);
+  if (killedEl) killedEl.textContent = killed === null ? "—" : String(killed);
+  if (bonusEl) bonusEl.textContent = bonus === null ? "—" : String(bonus);
+}
+
 function showEndgameOverlay(title, subtitle) {
   if (endgameShown) return;
+  updateEndgameRecap("endgameOverlay");
   showOverlay("endgameOverlay", title, subtitle);
   endgameShown = true;
   playFailSound();
@@ -1516,6 +1643,7 @@ function showEndgameOverlay(title, subtitle) {
 
 function showVictoryOverlay(title, subtitle) {
   if (victoryShown) return;
+  updateEndgameRecap("victoryOverlay");
   showOverlay("victoryOverlay", title, subtitle);
   victoryShown = true;
   playWinSound();

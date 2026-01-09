@@ -1,49 +1,75 @@
 package fr.communautedelanneau.dungeon.core.edit;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.List;
-
 import fr.communautedelanneau.dungeon.core.ai.BfsStrategy;
-import fr.communautedelanneau.dungeon.core.ai.DijkstraStrategy;
 import fr.communautedelanneau.dungeon.core.ai.HeroAiService;
+import fr.communautedelanneau.dungeon.core.ai.MoveStrategyRegistry;
 import fr.communautedelanneau.dungeon.core.ai.MoveStrategy;
+import fr.communautedelanneau.dungeon.core.factory.hero.AragornCreator;
+import fr.communautedelanneau.dungeon.core.factory.hero.GandalfCreator;
+import fr.communautedelanneau.dungeon.core.factory.hero.GimliCreator;
+import fr.communautedelanneau.dungeon.core.factory.hero.HeroCreator;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
 import fr.communautedelanneau.dungeon.core.model.Position;
-import fr.communautedelanneau.dungeon.core.model.hero.Aragorn;
-import fr.communautedelanneau.dungeon.core.model.hero.Gandalf;
-import fr.communautedelanneau.dungeon.core.model.hero.Gimli;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 import fr.communautedelanneau.dungeon.core.model.manager.CombatManager;
 import fr.communautedelanneau.dungeon.core.model.manager.MoveManager;
 import fr.communautedelanneau.dungeon.core.model.manager.WaveManager;
 import fr.communautedelanneau.dungeon.core.score.ScoreHistory;
-import fr.communautedelanneau.dungeon.core.score.ScoreService;
-import fr.communautedelanneau.dungeon.core.score.WaveResult;
 import fr.communautedelanneau.dungeon.core.score.WaveSummary;
 import fr.communautedelanneau.dungeon.core.utils.Ansi;
 
+/**
+ * Service agrégateur pour la gestion des vagues.
+ * Délègue à WavePreparationService et WaveSimulationService.
+ */
 public class WaveEditorService {
     private Dungeon dungeon;
-    private WaveManager waveManager;
-    private final CombatManager combatManager;
-    private final MoveManager moveManager;
+    private WavePreparationService preparationService;
+    private WaveSimulationService simulationService;
+    private CombatManager combatManager;
+    private MoveManager moveManager;
     private HeroAiService aiService;
-    private int currentLevel;
-    private String strategyName = "bfs";
-
-    private final ScoreService scoreService = new ScoreService();
-    private final ScoreHistory scoreHistory = new ScoreHistory();
-
-    private final List<Hero> currentWave = new ArrayList<>();
 
     public WaveEditorService(Dungeon dungeon) {
+        CombatManager combatManager = new CombatManager(dungeon);
+        MoveManager moveManager = new MoveManager(dungeon);
+        HeroAiService aiService = new HeroAiService(dungeon, moveManager, new BfsStrategy());
+        HeroCreator aragornCreator = new AragornCreator();
+        HeroCreator gimliCreator = new GimliCreator();
+        HeroCreator gandalfCreator = new GandalfCreator();
+        init(dungeon, combatManager, moveManager, aiService, aragornCreator, gimliCreator, gandalfCreator);
+    }
+
+    public WaveEditorService(Dungeon dungeon,
+                             CombatManager combatManager,
+                             MoveManager moveManager,
+                             HeroAiService aiService,
+                             HeroCreator aragornCreator,
+                             HeroCreator gimliCreator,
+                             HeroCreator gandalfCreator) {
+        init(dungeon, combatManager, moveManager, aiService, aragornCreator, gimliCreator, gandalfCreator);
+    }
+
+    private void init(Dungeon dungeon,
+                      CombatManager combatManager,
+                      MoveManager moveManager,
+                      HeroAiService aiService,
+                      HeroCreator aragornCreator,
+                      HeroCreator gimliCreator,
+                      HeroCreator gandalfCreator) {
         this.dungeon = dungeon;
-        this.combatManager = new CombatManager(dungeon);
-        this.moveManager = new MoveManager(dungeon);
-        this.aiService = new HeroAiService(dungeon, moveManager, new BfsStrategy());
-        this.waveManager = new WaveManager(dungeon, aiService, combatManager);
-        this.currentLevel=1;
+        this.combatManager = combatManager;
+        this.moveManager = moveManager;
+        this.aiService = aiService;
+        
+        MoveStrategyRegistry strategyRegistry = new MoveStrategyRegistry();
+        this.preparationService = new WavePreparationService(
+            dungeon, strategyRegistry, aragornCreator, gimliCreator, gandalfCreator);
+        
+        this.simulationService = new WaveSimulationService(
+            dungeon, aiService, combatManager, moveManager);
     }
     /**
      * Prépare une vague par défaut selon le niveau choisi.
@@ -55,41 +81,27 @@ public class WaveEditorService {
     }
 
     public EditResult setStrategy(String name) {
-        if (name == null) return new EditResult(Ansi.RED+"Stratégie invalide."+Ansi.RESET, false);
-        String normalized = name.trim().toLowerCase();
-        MoveStrategy strategy;
-        switch (normalized) {
-            case "bfs":
-                strategy = new BfsStrategy();
-                break;
-            case "dijkstra":
-                strategy = new DijkstraStrategy();
-                break;
-            default:
-                return new EditResult(Ansi.RED+"Stratégie inconnue."+Ansi.RESET, false);
+        EditResult result = preparationService.setStrategy(name);
+        if (result.success) {
+            // Recréer aiService avec la nouvelle stratégie
+            MoveStrategy strategy = preparationService.getCurrentStrategy();
+            this.aiService = new HeroAiService(dungeon, moveManager, strategy);
+            this.simulationService = new WaveSimulationService(
+                dungeon, aiService, combatManager, moveManager);
         }
-        this.aiService = new HeroAiService(dungeon, moveManager, strategy);
-        this.waveManager = new WaveManager(dungeon, aiService, combatManager);
-        this.strategyName = normalized;
-        return new EditResult(Ansi.GREEN+"Stratégie changée: " + normalized.toUpperCase()+Ansi.RESET, true);
+        return result;
     }
 
     public String getStrategyName() {
-        return strategyName;
+        return preparationService.getStrategyName();
     }
 
-    public void prepareLevelWave(int level) {
-        if (level <= 0) {
-            System.out.println(Ansi.RED+"ERREUR : Le niveau doit être supérieur à 0."+Ansi.RESET);
-            return;
-        }
-        currentWave.clear(); // On vide les préparatifs précédents
-        for (int i = 0; i < level; i++) {
-            currentWave.add(new Aragorn());
-            currentWave.add(new Gimli());
-            currentWave.add(new Gandalf());
-        }
-        System.out.println(Ansi.GOLD+"Vague de niveau " + level + " préparée (" + currentWave.size() + " héros) !!!"+Ansi.RESET);
+    public List<String> getAvailableStrategies() {
+        return preparationService.getAvailableStrategies();
+    }
+
+    public boolean prepareLevelWave(int level) {
+        return preparationService.prepareLevelWave(level);
     }
     private boolean isTreasureReachable() {
     Position start = dungeon.entry();
@@ -137,102 +149,81 @@ public class WaveEditorService {
     /*
     on valide le brouillon et crée la vague dans le manager
      */
-    public boolean createWave() {
-        if (currentWave.isEmpty()) {
-            System.out.println(Ansi.RED+"ERREUR: La vague est vide !"+Ansi.RESET);
-            return false;
+    public EditResult createWave() {
+        if (preparationService.getCurrentWave().isEmpty()) {
+            return new EditResult("La vague est vide.", false);
         }
         if (!isTreasureReachable()) {
-            System.out.println(Ansi.RED+"ERREUR: Impossible de lancer la vague : le trésor est inaccessible depuis l'entrée."+Ansi.RESET);
-            System.out.println(Ansi.BLUE+"Conseil : retirez des murs ou ouvrez un chemin, puis réessayez."+Ansi.RESET);
-            return false;
-    }
-        waveManager.addHeroesToWave(new ArrayList<>(currentWave));
-        currentWave.clear(); // On vide le brouillon pour la prochaine vague
-        //System.out.println("Vague validée et prête à entrer !");
-        return true;
-    }
-
-    public void startNewWave() {
-        System.out.println();
-        System.out.println(Ansi.CYAN+"===== "+Ansi.GOLD+"DÉBUT DU NIVEAU " + currentLevel + Ansi.CYAN+ " ====="+Ansi.RESET);
-        prepareLevelWave(currentLevel);
-        boolean started = createWave();
-        if (started) {
-            currentLevel++;
-        } else {
-            System.out.println(Ansi.RED+"La vague n'a pas été lancée. Corrigez le donjon puis relancez."+Ansi.RESET);
-        } 
-    }
-
-    public void checkAndProgress() {
-        if (waveManager.isWaveEmpty() || waveManager.checkTreasureReached()) {
-        
-            WaveResult result = waveManager.generateResult();
-            int waveScore = scoreService.computeScore(result);
-            WaveSummary summary = new WaveSummary(result, waveScore);
-            scoreHistory.addSummary(summary);
-            
-            //Affichage
-            System.out.println();
-            System.out.println(Ansi.CYAN+"======= "+Ansi.GOLD+"RÉSULTAT DE LA VAGUE"+Ansi.CYAN+" ======="+Ansi.RESET);
-            System.out.println();
-            System.out.println(Ansi.GOLD+"Héros engagés : "+Ansi.RESET + result.heroesEngaged());
-            System.out.println(Ansi.GOLD+"Héros tués : "+Ansi.RESET + result.heroesKilled());
-            System.out.println(Ansi.GOLD+"Trésor atteint : " +Ansi.RESET+ (result.treasureReached() ? "OUI" : "NON"));
-            System.out.println(Ansi.GOLD+"Score de la vague : " +Ansi.RESET+ summary.score());
-            System.out.println(Ansi.GOLD+"Score TOTAL : " +Ansi.RESET+ scoreHistory.getTotalScore());
-            System.out.println();
-            System.out.println(Ansi.CYAN+"===================================="+Ansi.RESET);
-            System.out.println();
-            waveManager.reset(); 
-            
-            //niveau suivant
-            //System.out.println("Vous pouvez modifier le donjon, puis lancer la prochaine vague avec 'wave'.");
-
+            return new EditResult("Impossible de lancer la vague : le trésor est inaccessible depuis l'entrée.", false);
         }
+        simulationService.addHeroesToWave(preparationService.getCurrentWave());
+        preparationService.clearCurrentWave();
+        return new EditResult("Vague validée et prête à entrer.", true);
+    }
+
+    public EditResult startNewWave() {
+        boolean prepared = prepareLevelWave(preparationService.getCurrentLevel() + 1);
+        if (!prepared) {
+            return new EditResult("Le niveau doit être supérieur à 0.", false);
+        }
+        EditResult created = createWave();
+        if (created.success) {
+            preparationService.incrementLevel();
+        }
+        return created;
+    }
+
+    public WaveSummary checkAndProgress(int constructionCost) {
+        return simulationService.checkAndProgress(constructionCost);
     }
 
     public void playNextTurn() {
-        waveManager.nextTurn();
-    }
-    public boolean tryStartNewWave() {
-        int before = waveManager.getWaitingQueueSize();
-        startNewWave();
-        return waveManager.getWaitingQueueSize() > before;
+        simulationService.playTurn();
     }
     
+    public boolean tryStartNewWave() {
+        int before = simulationService.getWaveManager().getWaitingQueueSize();
+        startNewWave();
+        return simulationService.getWaveManager().getWaitingQueueSize() > before;
+    }
 
-    public String consumeLastEvent() {
-        return waveManager.consumeLastEvent();
+    public fr.communautedelanneau.dungeon.core.model.events.GameEvent consumeLastEvent() {
+        return simulationService.consumeLastEvent();
     }
 
     public void reset() {
-        currentWave.clear();
-        waveManager.reset();
-        currentLevel = 1;
+        preparationService.clearCurrentWave();
+        simulationService.reset();
+        preparationService.setCurrentLevel(0);
     }
 
     public void abortWave() {
-        currentWave.clear();
-        waveManager.reset();
+        preparationService.clearCurrentWave();
+        simulationService.reset();
     }
+    
     public boolean isWaveRunning() {
-        // vague "en cours" s'il reste des héros à jouer OU des héros actifs sur la grille
-        return !(waveManager.isWaveEmpty() || waveManager.checkTreasureReached());
+        return simulationService.isWaveRunning();
     }
 
-
-    public WaveManager getWaveManager() { return waveManager; }
-    public CombatManager getCombatManager() { return combatManager; }
-    public int getCurrentLevel() { return currentLevel - 1; }
+    public WaveManager getWaveManager() {
+        return simulationService.getWaveManager();
+    }
+    
+    public CombatManager getCombatManager() {
+        return combatManager;
+    }
+    
+    public int getCurrentLevel() {
+        return preparationService.getCurrentLevel();
+    }
 
     public void setCurrentLevel(int level) {
-        if (level < 0) level = 0;
-        this.currentLevel = level + 1;
+        preparationService.setCurrentLevel(level);
     }
-    public ScoreHistory getScoreHistory() {return 
-        this.scoreHistory;
-        }
+    
+    public ScoreHistory getScoreHistory() {
+        return simulationService.getScoreHistory();
+    }
     
 }

@@ -127,3 +127,7 @@ Ce sprint se concentre exclusivement sur le **module `core`** :
 - Premiers tests unitaires verts
 - Code prêt à être enrichi lors des prochains sprints
 
+
+Ce sprint planning définit des objectifs prévisionnels et non des engagements stricts.
+Au cours du sprint, certaines tâches prévues ont pu être réévaluées, reportées ou abandonnées au profit d’autres travaux jugés plus prioritaires (stabilisation, intégration, corrections imprévues, améliorations transverses).
+Les réalisations effectives sont détaillées dans la Sprint Retrospective correspondante.

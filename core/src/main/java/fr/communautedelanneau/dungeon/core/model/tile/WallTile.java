@@ -7,12 +7,12 @@ public class WallTile implements Tile {
     private final int cost;
 
     public WallTile() {
-        this.cost = 4;
+        this.cost = 10;
     }
 
     @Override
     public String type() {
-        return "WallTile";
+        return TileType.WALL.webId();
     }
 
     @Override

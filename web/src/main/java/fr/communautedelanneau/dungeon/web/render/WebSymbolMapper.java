@@ -1,12 +1,8 @@
 package fr.communautedelanneau.dungeon.web.render;
 
 import fr.communautedelanneau.dungeon.core.model.Cell;
-import fr.communautedelanneau.dungeon.core.model.tile.EntryTile;
-import fr.communautedelanneau.dungeon.core.model.tile.FloorTile;
 import fr.communautedelanneau.dungeon.core.model.tile.Tile;
-import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
-import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
-import fr.communautedelanneau.dungeon.core.model.tile.WallTile;
+import fr.communautedelanneau.dungeon.core.model.tile.TileType;
 
 public final class WebSymbolMapper {
 
@@ -17,11 +13,8 @@ public final class WebSymbolMapper {
        if (cell.getMonsters() != null) return 'M';
         Tile tile = cell.getTile();
 
-        if (tile instanceof EntryTile) return 'E';
-        if (tile instanceof TreasureTile) return 'T';
-        if (tile instanceof WallTile) return '#';
-        if (tile instanceof TrapTile) return '^';
-        if (tile instanceof FloorTile) return '.';
+        TileType type = TileType.tryFromTile(tile);
+        if (type != null) return type.symbol();
 
         return '?'; // tuile inconnue (extension future)
     }

@@ -114,7 +114,7 @@ class MoveManagerTest {
         // Assert
         assertTrue(aBouge, "Le héros doit pouvoir entrer sur une TrapTile (walkable)");
         assertEquals(aragorn, dungeon.grid().cellAt(piege).getOccupant(), "Aragorn doit être sur la case piège");
-        assertEquals(Math.max(0, hpAvant - 14), aragorn.getHp(), "Aragorn doit perdre 14 HP en entrant sur le piège");
+        assertEquals(Math.max(0, hpAvant - 50), aragorn.getHp(), "Aragorn doit perdre 50 HP en entrant sur le piège");
     }
 
     @Test

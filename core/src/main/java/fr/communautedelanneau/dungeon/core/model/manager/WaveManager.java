@@ -9,14 +9,18 @@ import fr.communautedelanneau.dungeon.core.ai.HeroAiService;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
 import fr.communautedelanneau.dungeon.core.model.Grid;
 import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.core.model.PositionFinder;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
+import fr.communautedelanneau.dungeon.core.model.events.GameEvent;
+import fr.communautedelanneau.dungeon.core.model.events.TreasureReachedEvent;
+import fr.communautedelanneau.dungeon.core.model.events.HeroDiedEvent;
 import fr.communautedelanneau.dungeon.core.score.*;
 import fr.communautedelanneau.dungeon.core.utils.Ansi;
 
 public class WaveManager {
     private final List<Hero> activeHeroes = new ArrayList<>();
     private final Queue<Hero> waitingQueue = new LinkedList<>(); //les heros ne peuvent pas être sur la même case (donc file d'attente)
-    private String lastEvent;
+    private GameEvent lastEvent;
 
     private int heroesKilled = 0;
     private int heroesEngaged = 0;
@@ -42,10 +46,10 @@ public class WaveManager {
         return waitingQueue.size();
     }
 
-    public String consumeLastEvent() {
-        String msg = lastEvent;
+    public GameEvent consumeLastEvent() {
+        GameEvent event = lastEvent;
         lastEvent = null;
-        return msg;
+        return event;
     }
 
     private void trySpawnNextHero() { //on essaie de faire spawn les heros
@@ -60,27 +64,13 @@ public class WaveManager {
     }
 
     private boolean isMonsterOnHeroCell(Hero hero) { //verification de la presence du monstre
-        Grid g = dungeon.grid();
-        for (int y = 0; y < g.height(); y++) {
-            for (int x = 0; x < g.width(); x++) {
-                Position p = new Position(x, y);
-                if (g.cellAt(p).getOccupant() == hero) {
-                    return g.cellAt(p).getMonsters() != null;
-                }
-            }
-        }
-        return false;
+        Position heroPos = PositionFinder.findHeroPosition(dungeon, hero);
+        if (heroPos == null) return false;
+        return dungeon.grid().cellAt(heroPos).getMonsters() != null;
     }
 
     private Position findHeroPosition(Hero h) { //position du hero
-        Grid g = dungeon.grid();
-        for (int y = 0; y < g.height(); y++) {
-            for (int x = 0; x < g.width(); x++) {
-                Position p = new Position(x, y);
-                if (g.cellAt(p).getOccupant() == h) return p;
-            }
-        }
-        return null;
+        return PositionFinder.findHeroPosition(dungeon, h);
     }
 
     public boolean checkTreasureReached() { //le tresor atteint ?
@@ -101,32 +91,33 @@ public class WaveManager {
         return new WaveResult(heroesEngaged, heroesKilled, tresor, explorationPoints);
     }
 
+    public WaveResult currentResultSnapshot() {
+        return new WaveResult(heroesEngaged, heroesKilled, treasureReached(), explorationPoints);
+    }
+
     /*
     on fait spawn les heros un par un, si un hero atteint une case où il y a un monstre -> il attack 
     sinon il avance en fonction de sa stratégie
     */
     public void nextTurn() {
+        purgeDeadHeroes();
         for (Hero hero : new ArrayList<>(activeHeroes)) {
-            if (hero.isDead()) {
-                Position deadPos = findHeroPosition(hero); 
-                if (deadPos != null) {
-                    dungeon.grid().cellAt(deadPos).setOccupant(null); 
-                }
-                activeHeroes.remove(hero);
-                heroesKilled++;
-                continue;
-            }
             if (isMonsterOnHeroCell(hero)) {
                 combatManager.handleHeroAttack(hero);
             } else {
                 aiService.step(hero);
                 explorationPoints++;
             }
+            if (hero.isDead()) {
+                removeDeadHero(hero);
+                continue;
+            }
             //condition de victoire
             if (checkTreasureReached()) {
-                lastEvent = Ansi.RED+"DEFAITE ! Le trésor a été pillé !!!"+Ansi.RESET;
+                if (!activeHeroes.isEmpty()) {
+                    lastEvent = new TreasureReachedEvent(activeHeroes.get(0));
+                }
                 tresor=true;
-                System.out.println(lastEvent);
                 waitingQueue.clear(); 
                 activeHeroes.clear(); 
                 return; 
@@ -134,6 +125,25 @@ public class WaveManager {
         }
         trySpawnNextHero();
         combatManager.handleMonstersTurn();
+        purgeDeadHeroes();
+    }
+
+    private void purgeDeadHeroes() {
+        for (Hero hero : new ArrayList<>(activeHeroes)) {
+            if (hero.isDead()) {
+                removeDeadHero(hero);
+            }
+        }
+    }
+
+    private void removeDeadHero(Hero hero) {
+        Position deadPos = findHeroPosition(hero);
+        if (deadPos != null) {
+            dungeon.grid().cellAt(deadPos).setOccupant(null);
+        }
+        activeHeroes.remove(hero);
+        heroesKilled++;
+        lastEvent = new HeroDiedEvent(hero);
     }
 
 
