@@ -1,5 +1,7 @@
 package fr.communautedelanneau.dungeon.web.adapter;
 
+import fr.communautedelanneau.dungeon.core.model.tile.TileType;
+
 public final class WebTileAdapter {
 
     private WebTileAdapter() {}
@@ -9,15 +11,6 @@ public final class WebTileAdapter {
         if (webTileType == null || webTileType.isBlank()) {
             throw new IllegalArgumentException("tile is required");
         }
-
-        return switch (webTileType) {
-            case "FloorTile" -> "floor";
-            case "WallTile"  -> "wall";
-            case "TrapTile"  -> "trap";
-            // si un jour vous les autorisez côté core :
-            case "EntryTile" -> "entry";
-            case "TreasureTile" -> "treasure";
-            default -> throw new IllegalArgumentException("Unknown tile type: " + webTileType);
-        };
+        return TileType.fromWebId(webTileType).coreId();
     }
 }

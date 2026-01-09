@@ -4,9 +4,15 @@ import fr.communautedelanneau.dungeon.core.app.GameFacade;
 
 public class NextTurnCommand implements Command {
 
+    private final GameFacade facade;
+
+    public NextTurnCommand(GameFacade facade) {
+        this.facade = facade;
+    }
+
     @Override
     public void execute() {
-        GameFacade.getInstance().nextTurn(); // ✅ passe par le Facade
+        facade.nextTurn(); // ✅ passe par le Facade
     }
 
     @Override

@@ -8,6 +8,7 @@ import fr.communautedelanneau.dungeon.core.model.Cell;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
 import fr.communautedelanneau.dungeon.core.model.Grid;
 import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.core.model.tile.TileType;
 
 public final class DijkstraStrategy implements MoveStrategy {
 
@@ -90,10 +91,10 @@ public final class DijkstraStrategy implements MoveStrategy {
     }
 
     private int stepCost(Grid grid, Position pos, Cell cell) {
-        String type = cell.getTile().type();
+        TileType type = TileType.fromTile(cell.getTile());
         int cost = 1;
-        if ("TrapTile".equals(type)) cost += 8;
-        if ("TreasureTile".equals(type) || "EntryTile".equals(type)) cost += 0;
+        if (type == TileType.TRAP) cost += 8;
+        if (type == TileType.TREASURE || type == TileType.ENTRY) cost += 0;
 
         if (cell.getMonsters() != null) {
             cost += 80;

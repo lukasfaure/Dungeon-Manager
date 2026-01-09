@@ -10,17 +10,15 @@ import fr.communautedelanneau.dungeon.core.model.Position;
 
 class GameFacadePhaseTest {
 
+    private GameFacade facade;
+
     @BeforeEach
-    void resetSingletonState() {
-        // IMPORTANT : GameFacade est un Singleton -> on remet à zéro entre tests.
-        // Si tu n'as pas de méthode pour ça, cf. section 2 (mini patch).
-        GameFacade.resetInstanceForTests();
+    void setUp() {
+        facade = new GameFacade();
     }
 
     @Test
     void place_isBlockedWhenWaveRunning() {
-        GameFacade facade = GameFacade.getInstance();
-
         // Pré-conditions : en édition on peut placer
         EditResult ok = facade.place("wall", new Position(1, 1));
         assertTrue(ok.success, "En phase EDITING, place doit réussir");
@@ -37,8 +35,6 @@ class GameFacadePhaseTest {
 
     @Test
     void editing_isAllowedAgainAfterReset() {
-        GameFacade facade = GameFacade.getInstance();
-
         // Démarre une vague (si possible)
         EditResult start = facade.startWave();
         assertTrue(start.success, "La vague doit pouvoir démarrer dans ce test");
