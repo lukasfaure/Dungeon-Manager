@@ -4,6 +4,8 @@ import fr.communautedelanneau.dungeon.core.app.GameFacade;
 import fr.communautedelanneau.dungeon.core.edit.EditResult;
 import fr.communautedelanneau.dungeon.core.model.Position;
 
+import fr.communautedelanneau.dungeon.tui.render.Ansi;
+
 public class RemoveCommand implements Command {
 
     private final Position pos;
@@ -14,7 +16,7 @@ public class RemoveCommand implements Command {
 
     public static Command from(String[] parts) {
         if (parts.length != 3) {
-            return () -> System.out.println("Usage: remove <x> <y>");
+            return () -> System.out.println(Ansi.BLUE+"Usage: remove <x> <y>"+Ansi.RESET);
         }
 
         try {
@@ -22,7 +24,7 @@ public class RemoveCommand implements Command {
             int y = Integer.parseInt(parts[2]);
             return new RemoveCommand(new Position(x, y));
         } catch (NumberFormatException e) {
-            return () -> System.out.println("Invalid coordinates. Usage: remove <x> <y>");
+            return () -> System.out.println(Ansi.RED+"Invalid coordinates. Usage: remove <x> <y>"+Ansi.RESET);
         }
     }
 

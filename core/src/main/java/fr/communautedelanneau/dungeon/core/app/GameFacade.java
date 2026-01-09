@@ -9,6 +9,7 @@ import fr.communautedelanneau.dungeon.core.model.Dungeon;
 import fr.communautedelanneau.dungeon.core.model.Position;
 import fr.communautedelanneau.dungeon.core.model.manager.BudgetManager;
 import fr.communautedelanneau.dungeon.core.persistence.dto.DungeonJsonPersistence;
+import fr.communautedelanneau.dungeon.core.utils.Ansi;
 
 public final class GameFacade {
 
@@ -61,53 +62,53 @@ public final class GameFacade {
 
     public EditResult place(String tileId, Position pos) {
         if (!canEdit()) {
-            return new EditResult("Impossible de modifier le donjon pendant une vague.", false);
+            return new EditResult(Ansi.RED+"Impossible de modifier le donjon pendant une vague."+Ansi.RESET, false);
         }
         return editor.place(tileId, pos);
     }
 
     public EditResult upgradeSize() {
     if (!canEdit()) {
-        return new EditResult("Impossible d'agrandir le donjon pendant une vague.", false);
+        return new EditResult(Ansi.RED+"Impossible d'agrandir le donjon pendant une vague."+Ansi.RESET, false);
     }
     return editor.upgradeSize();
     }
 
     public EditResult downgradeSize() {
     if (!canEdit()) {
-        return new EditResult("Impossible de réduire le donjon pendant une vague.", false);
+        return new EditResult(Ansi.RED+"Impossible de réduire le donjon pendant une vague."+Ansi.RESET, false);
     }
     return editor.downgradeSize();
     }
 
     public EditResult remove(Position pos) {
         if (!canEdit()) {
-            return new EditResult("Impossible de modifier le donjon pendant une vague.", false);
+            return new EditResult(Ansi.RED+"Impossible de modifier le donjon pendant une vague."+Ansi.RESET, false);
         }
         return editor.remove(pos);
     }
 
     public EditResult addMonster(Position pos, String type) {
         if (!canEdit()) {
-            return new EditResult("Impossible de modifier le donjon pendant une vague.", false);
+            return new EditResult(Ansi.RED+"Impossible de modifier le donjon pendant une vague."+Ansi.RESET, false);
         }
         return editor.placeMonster(pos, type);
     }
     public EditResult startWave() {
-        if (!canEdit()) return new EditResult("Une vague est déjà en cours.", false);
+        if (!canEdit()) return new EditResult(Ansi.RED+"Une vague est déjà en cours."+Ansi.RESET, false);
 
         boolean started = waveEditor.tryStartNewWave();
         if (!started) {
-            return new EditResult("Impossible de lancer la vague : trésor inaccessible ou vague invalide.", false);
+            return new EditResult(Ansi.RED+"Impossible de lancer la vague : trésor inaccessible ou vague invalide."+Ansi.RESET, false);
         }
 
         phase = GamePhase.WAVE_RUNNING;
-        return new EditResult("Vague lancée.", true);
+        return new EditResult(Ansi.GOLD+"Vague lancée."+Ansi.RESET, true);
     }
 
     public EditResult setHeroStrategy(String name) {
         if (!canEdit()) {
-            return new EditResult("Impossible de changer la stratégie pendant une vague.", false);
+            return new EditResult(Ansi.RED+"Impossible de changer la stratégie pendant une vague."+Ansi.RESET, false);
         }
         return waveEditor.setStrategy(name);
     }
@@ -137,11 +138,11 @@ public final class GameFacade {
 
     public EditResult abortWave() {
         if (phase != GamePhase.WAVE_RUNNING) {
-            return new EditResult("Aucune vague en cours.", false);
+            return new EditResult(Ansi.RED+"Aucune vague en cours."+Ansi.RESET, false);
         }
         waveEditor.abortWave();
         phase = GamePhase.EDITING;
-        return new EditResult("Vague abandonnée.", true);
+        return new EditResult(Ansi.RED+"Vague abandonnée."+Ansi.RESET, true);
     }
     // Visible pour les tests
 
@@ -151,7 +152,7 @@ public final class GameFacade {
 
     public void saveGame(String saveName) {
         if (editor == null) {
-            System.out.println("❌ Aucune partie en cours à sauvegarder.");
+            System.out.println(Ansi.RED+"Aucune partie en cours à sauvegarder."+Ansi.RESET);
             return;
         }
 
@@ -160,8 +161,8 @@ public final class GameFacade {
         }
 
         if (persistence.exists(saveName)) {
-            System.err.println("⚠️ Le nom '" + saveName + "' est déjà pris !");
-            System.err.println("Utilisez un autre nom ou supprimez l'ancien fichier.");
+            System.err.println(Ansi.RED+"Le nom '" + saveName + "' est déjà pris !"+Ansi.RESET);
+            System.err.println(Ansi.RED+"Utilisez un autre nom ou supprimez l'ancien fichier."+Ansi.RESET);
             return;
         }
         
@@ -169,7 +170,7 @@ public final class GameFacade {
             persistence.save(editor, saveName);
             System.out.println("✅ Partie sauvegardée : " + saveName);
         } catch (IOException e) {
-            System.err.println("❌ Erreur technique : " + e.getMessage());
+            System.err.println(Ansi.RED+"Erreur technique : " + e.getMessage()+Ansi.RESET);
         }
     }
 
@@ -181,7 +182,7 @@ public final class GameFacade {
         }
 
         if (!persistence.exists(saveName)) {
-            System.err.println("❌ Erreur : La sauvegarde '" + saveName + "' n'existe pas.");
+            System.err.println(Ansi.RED+"Erreur : La sauvegarde '" + saveName + "' n'existe pas."+Ansi.RESET);
             return;
         }
 
@@ -192,7 +193,7 @@ public final class GameFacade {
             this.phase = GamePhase.EDITING;
             System.out.println("✅ Partie chargée : " + saveName);
         } catch (IOException e) {
-            System.err.println("❌ Erreur de lecture : " + e.getMessage());
+            System.err.println(Ansi.RED+"Erreur de lecture : " + e.getMessage()+Ansi.RESET);
         }
     }
 
@@ -205,13 +206,13 @@ public final class GameFacade {
             boolean deleted = persistence.deleteSave(saveName);
             
             if (deleted) {
-                System.out.println("🗑️ Sauvegarde '" + saveName + "' supprimée avec succès.");
+                System.out.println(Ansi.GREEN+"Sauvegarde '" + saveName + "' supprimée avec succès."+Ansi.RESET);
             } else {
-                System.out.println("⚠️ Impossible de supprimer : le fichier '" + saveName + "' n'existe pas.");
+                System.out.println(Ansi.RED+"Impossible de supprimer : le fichier '" + saveName + "' n'existe pas."+Ansi.RESET);
             }
             
         } catch (IOException e) {
-            System.err.println("❌ Erreur technique lors de la suppression : " + e.getMessage());
+            System.err.println(Ansi.RED+"Erreur technique lors de la suppression : " + e.getMessage()+Ansi.RESET);
         }
     }
 }

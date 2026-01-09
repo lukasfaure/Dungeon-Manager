@@ -1,4 +1,5 @@
 package fr.communautedelanneau.dungeon.tui;
+import fr.communautedelanneau.dungeon.tui.render.Ansi;
 
 import java.util.Scanner;
 
@@ -35,10 +36,10 @@ public class TuiController {
             try {
                 parser.parseAndExecute(input);
             } catch (IllegalArgumentException ex) {
-                System.out.println("Error: " + ex.getMessage());
+                System.out.println(Ansi.RED+"Error: " + ex.getMessage()+Ansi.RESET);
             } catch (Exception ex) {
                 // On évite de crasher le TUI sur une erreur inattendue
-                System.out.println("Unexpected error: " + ex.getClass().getSimpleName() + " - " + ex.getMessage());
+                System.out.println(Ansi.RED+"Unexpected error: " + ex.getClass().getSimpleName() + " - " + ex.getMessage()+Ansi.RESET);
             }
         }
 
@@ -51,7 +52,9 @@ public class TuiController {
 
     private void printWelcome() {
         System.out.println("Dungeon Manager — TUI");
-        System.out.println("Type 'help' to list commands.");
+        System.out.println();
+        System.out.println(Ansi.YELLOW + "« Un nouveau Maître s'éveille en Terre du Milieu. »" + Ansi.RESET);
+        System.out.println("Les serviteurs attendent vos ordres (tapez " + Ansi.CYAN + "help" + Ansi.RESET + ").");
         System.out.println();
         // On affiche une première fois l'état 
         parser.parseAndExecute("show");

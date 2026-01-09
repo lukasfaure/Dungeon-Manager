@@ -6,19 +6,19 @@ public class HelpCommand implements Command {
     public void execute() {
         System.out.println("""
                 Commands:
-                  help
-                  show
-                  place <floor|wall|trap|entry|treasure> <x> <y>
-                  score
-                  resize <up|down>
-                  start (lance la vague)
-                  n (prochain tour)
-                  remove <x> <y>
                   addmonster <kind> <x> <y>
-                  save <game_id>
-                  load <game_id>
+                  help
                   game_remove <game_id>
+                  load <game_id>
+                  n 
+                  place <floor|wall|trap|entry|treasure> <x> <y>
                   quit
+                  remove <x> <y>
+                  resize <up|down>
+                  save <game_id>
+                  score
+                  show
+                  start 
                 """);
     }
 }

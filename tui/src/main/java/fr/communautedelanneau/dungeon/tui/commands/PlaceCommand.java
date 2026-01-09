@@ -3,6 +3,7 @@ package fr.communautedelanneau.dungeon.tui.commands;
 import fr.communautedelanneau.dungeon.core.app.GameFacade;
 import fr.communautedelanneau.dungeon.core.edit.EditResult;
 import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.tui.render.Ansi;
 
 public class PlaceCommand implements Command {
 
@@ -16,13 +17,13 @@ public class PlaceCommand implements Command {
 
     public static Command from(String[] parts) {
         if (parts.length != 4) {
-            return () -> System.out.println("Usage: place <floor|wall|trap|entry|treasure> <x> <y>");
+            return () -> System.out.println(Ansi.BLUE+"Usage: place <floor|wall|trap|entry|treasure> <x> <y>"+Ansi.RESET);
         }
 
         String tileId = parts[1].toLowerCase();
         if (!tileId.equals("floor") && !tileId.equals("wall") && !tileId.equals("trap")
                 && !tileId.equals("treasure") && !tileId.equals("entry")) {
-            return () -> System.out.println("Unknown tile: " + parts[1] + " (expected: floor, wall, trap, entry, treasure)");
+            return () -> System.out.println(Ansi.RED+"Unknown tile: " + parts[1] + " (expected: floor, wall, trap, entry, treasure)"+Ansi.RESET);
         }
 
         try {
@@ -30,7 +31,7 @@ public class PlaceCommand implements Command {
             int y = Integer.parseInt(parts[3]);
             return new PlaceCommand(tileId, new Position(x, y));
         } catch (NumberFormatException e) {
-            return () -> System.out.println("Invalid coordinates. Usage: place <floor|wall|trap|entry|treasure> <x> <y>");
+            return () -> System.out.println(Ansi.RED+"Invalid coordinates. Usage: place <floor|wall|trap|entry|treasure> <x> <y>"+Ansi.RESET);
         }
     }
 

@@ -1,6 +1,7 @@
 package fr.communautedelanneau.dungeon.tui.commands;
 
 import fr.communautedelanneau.dungeon.core.app.GameFacade;
+import fr.communautedelanneau.dungeon.tui.render.Ansi;
 
 public class LoadCommand implements Command {
 
@@ -15,7 +16,7 @@ public class LoadCommand implements Command {
     public void execute() {
         // 1. On gère l'erreur ici : si le nom est null, on affiche le message et on s'arrête.
         if (this.filename == null) {
-            System.out.println("❌ Erreur : Précisez le nom de la sauvegarde (ex: load game1)");
+            System.out.println(Ansi.RED+"Erreur : Précisez le nom de la sauvegarde (ex: load game1)"+Ansi.RESET);
             return;
         }
 

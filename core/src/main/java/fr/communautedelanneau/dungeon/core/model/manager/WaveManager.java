@@ -11,6 +11,7 @@ import fr.communautedelanneau.dungeon.core.model.Grid;
 import fr.communautedelanneau.dungeon.core.model.Position;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 import fr.communautedelanneau.dungeon.core.score.*;
+import fr.communautedelanneau.dungeon.core.utils.Ansi;
 
 public class WaveManager {
     private final List<Hero> activeHeroes = new ArrayList<>();
@@ -123,7 +124,7 @@ public class WaveManager {
             }
             //condition de victoire
             if (checkTreasureReached()) {
-                lastEvent = "DEFAITE ! Le trésor a été atteint";
+                lastEvent = Ansi.RED+"DEFAITE ! Le trésor a été pillé !!!"+Ansi.RESET;
                 tresor=true;
                 System.out.println(lastEvent);
                 waitingQueue.clear(); 

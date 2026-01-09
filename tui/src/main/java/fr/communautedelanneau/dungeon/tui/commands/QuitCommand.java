@@ -12,7 +12,7 @@ public class QuitCommand implements Command {
 
     @Override
     public void execute() {
-        System.out.println("Bye.");
+        System.out.println("Ténèbres soient, le donjon s'endort.");
         controller.stop();
     }
 }

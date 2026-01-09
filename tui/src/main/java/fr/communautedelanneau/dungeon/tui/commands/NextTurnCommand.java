@@ -6,7 +6,7 @@ public class NextTurnCommand implements Command {
 
     @Override
     public void execute() {
-        GameFacade.getInstance().nextTurn(); // ✅ passe par le Facade
+        GameFacade.getInstance().nextTurn(); //  passe par le Facade
     }
 
     @Override

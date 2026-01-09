@@ -18,6 +18,7 @@ import fr.communautedelanneau.dungeon.core.model.tile.Tile;
 import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
 import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
 import fr.communautedelanneau.dungeon.core.model.tile.WallTile;
+import fr.communautedelanneau.dungeon.core.utils.Ansi;
 
 public class DungeonEditorService {
 
@@ -79,7 +80,7 @@ public class DungeonEditorService {
     public EditResult upgradeSize() { //+2x2 -cout
         int cost = expansionStrategy.getCost();
         if (!budgetManager.canSpend(cost)) {
-            return new EditResult("Pas assez de budget pour agrandir !", false);
+            return new EditResult(Ansi.RED+"Pas assez de budget pour agrandir !"+Ansi.RESET, false);
         }
 
         int newSize = expansionStrategy.getSize(dungeon.grid().width());
@@ -91,13 +92,13 @@ public class DungeonEditorService {
     }
 
     public EditResult downgradeSize() { //-2x2 + remboursement
-        if (dungeon.grid().width() <= 4) return new EditResult("Taille minimale atteinte", false);
+        if (dungeon.grid().width() <= 4) return new EditResult(Ansi.RED+"Taille minimale atteinte"+Ansi.RESET, false);
         int cost = expansionStrategy.getCost();
         this.totalExpansionCost -= cost;
         
         int newSize = expansionStrategy.getReducedSize(dungeon.grid().width());
         resizeGrid(newSize);
-        return new EditResult("Réduction en " + newSize + "x" + newSize + " (10 remboursés)", true);
+        return new EditResult(Ansi.GREEN+"Réduction en " + newSize + "x" + newSize + " (10 remboursés)"+Ansi.RESET, true);
     }
 
     private void resizeGrid(int size) {
@@ -118,7 +119,7 @@ public class DungeonEditorService {
 
         }
         else {
-            return new EditResult("Position invalide : (" + x + "," + y + ") est hors de la grille " + width + "x" + height, false);
+            return new EditResult(Ansi.RED+"Position invalide : (" + x + "," + y + ") est hors de la grille " + width + "x" + height+Ansi.RESET, false);
         }
 
         // Création des tuiles et ajout dans dungeon
@@ -129,12 +130,12 @@ public class DungeonEditorService {
 
         // Si la case est déjà autre chose que le sol, alors on peut pas mettre 2 choses
         if(!tile.type().equals("FloorTile")) {
-            return new EditResult("Déjà un objet sur la case : (" + x + "," + y + ") :( , veuillez le remove avant d'en placer un autre !", false);
+            return new EditResult(Ansi.RED+"Déjà un objet sur la case : (" + x + "," + y + ") :( , veuillez le remove avant d'en placer un autre !"+Ansi.RESET, false);
         }
 
         // Déjà un monstre sur la case = on peut pas poser autre chose
         if(monster != null) {
-            return new EditResult("Déjà un monstre sur la case : (" + x + "," + y + ") :( , veuillez le remove avant de placer autre chose !", false);
+            return new EditResult(Ansi.RED+"Déjà un monstre sur la case : (" + x + "," + y + ") :( , veuillez le remove avant de placer autre chose !"+Ansi.RESET, false);
 
         }
 
@@ -150,13 +151,13 @@ public class DungeonEditorService {
 
     // Gestion d'erreur si le type n'existe pas
     if (newTile == null) {
-        return new EditResult("Type de tuile inconnu : " + tileId, false);
+        return new EditResult(Ansi.RED+"Type de tuile inconnu : " + tileId+Ansi.RESET, false);
     }
     int cost = newTile.cost();
 
     // On met à jour le buget
     if (!this.budgetManager.canSpend(cost)) {
-        return new EditResult("Pas assez de budget ! (Coût: " + cost + ", Reste: " + budgetManager.remaining() + ")", false);
+        return new EditResult(Ansi.RED+"Pas assez de budget ! (Coût: " + cost + ", Reste: " + budgetManager.remaining() + ")"+Ansi.RESET, false);
     }
     this.budgetManager.spend(cost);
 
@@ -172,7 +173,7 @@ public class DungeonEditorService {
 
     // On retourne le succès
 
-    return new EditResult("Succès : " + tileId + " placé. (Reste : " + this.budgetManager.remaining() + ")", true);
+    return new EditResult(Ansi.GREEN+"Succès : " + tileId + " placé. (Reste : " + this.budgetManager.remaining() + ")"+Ansi.RESET, true);
     }
 
     // Retire l'ancienne entry
@@ -231,7 +232,7 @@ public class DungeonEditorService {
 
         }
         else {
-            return new EditResult("Position invalide : (" + x + "," + y + ") est hors de la grille " + width + "x" + height, false);
+            return new EditResult(Ansi.RED+"Position invalide : (" + x + "," + y + ") est hors de la grille " + width + "x" + height+Ansi.RESET, false);
         }
 
         // 3. Création des tuiles et ajout dans dungeon
@@ -264,11 +265,11 @@ public class DungeonEditorService {
             }
 
             case "EntryTile" -> {
-                return new EditResult("Impossible de supprimer l'entrée ! Cependant vous pouvez la déplacer via le mot-clé \"place entry x y\"", false);
+                return new EditResult(Ansi.RED+"Impossible de supprimer l'entrée ! Cependant vous pouvez la déplacer via le mot-clé \"place entry x y\""+Ansi.RESET, false);
             }
 
             case "TreasureTile" -> {
-                return new EditResult("Impossible de supprimer le trésor ! Cependant vous pouvez la déplacer via le mot-clé \"place treasure x y\"", false);
+                return new EditResult(Ansi.RED+"Impossible de supprimer le trésor ! Cependant vous pouvez la déplacer via le mot-clé \"place treasure x y\""+Ansi.RESET, false);
             }
         }
 
@@ -283,7 +284,7 @@ public class DungeonEditorService {
     this.budgetManager.refund(cost);
 
     // 5. On retourne le succès
-    return new EditResult("Succès : " + tile.type() + " retiré. (Reste : " + this.budgetManager.remaining() + ")", true);
+    return new EditResult(Ansi.GREEN+"Succès : " + tile.type() + " retiré. (Reste : " + this.budgetManager.remaining() + ")"+Ansi.RESET, true);
     }
 
 
@@ -304,7 +305,7 @@ public class DungeonEditorService {
 
         }
         else {
-            return new EditResult("Position invalide : (" + x + "," + y + ") est hors de la grille " + width + "x" + height, false);
+            return new EditResult(Ansi.RED+"Position invalide : (" + x + "," + y + ") est hors de la grille " + width + "x" + height+Ansi.RESET, false);
         }
 
         Cell cell = this.dungeon.grid().cellAt(pos);
@@ -312,7 +313,7 @@ public class DungeonEditorService {
         Tile tile = cell.getTile();
 
         if(!tile.type().equals("FloorTile")) {
-            return new EditResult("Déjà un objet sur la case : (" + x + "," + y + ") :( , veuillez le remove avant de placer un" + tile.type() + " !", false);
+            return new EditResult(Ansi.RED+"Déjà un objet sur la case : (" + x + "," + y + ") :( , veuillez le remove avant de placer un" + tile.type() + " !"+Ansi.RESET, false);
         }
 
 
@@ -320,7 +321,7 @@ public class DungeonEditorService {
 
       
         if(monster != null) {
-            return new EditResult("Déjà un monstre sur la case : (" + x + "," + y + ") :( , veuillez remove le " + monster.type() + "avant de poser un " + monsterType + "!", false);
+            return new EditResult(Ansi.RED+"Déjà un monstre sur la case : (" + x + "," + y + ") :( , veuillez remove le " + monster.type() + "avant de poser un " + monsterType + "!"+Ansi.RESET, false);
         }
         Monster new_monster = switch (monsterType) {
             case "goblin" -> creator.createGoblin();
@@ -333,7 +334,7 @@ public class DungeonEditorService {
 
         // Vérification du budget
         if (!this.budgetManager.canSpend(cost)) {
-            return new EditResult("Pas assez de budget ! (Coût: " + cost + ", Reste: " + budgetManager.remaining() + ")", false);
+            return new EditResult(Ansi.RED+"Pas assez de budget ! (Coût: " + cost + ", Reste: " + budgetManager.remaining() + ")"+Ansi.RESET, false);
         }
         
         // Monstre accepté !
@@ -342,7 +343,7 @@ public class DungeonEditorService {
         // 4. On met à jour le buget
         this.budgetManager.spend(cost);
         
-        return new EditResult("Succès : " + new_monster.type() + " placé. (Reste : " + this.budgetManager.remaining() + ")", true);
+        return new EditResult(Ansi.GREEN+"Succès : " + new_monster.type() + " placé. (Reste : " + this.budgetManager.remaining() + ")"+Ansi.RESET, true);
 
     }
 

@@ -3,6 +3,7 @@ package fr.communautedelanneau.dungeon.tui.commands;
 import fr.communautedelanneau.dungeon.core.app.GameFacade;
 import fr.communautedelanneau.dungeon.core.edit.EditResult;
 import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.tui.render.Ansi;
 
 public class AddMonsterCommand implements Command {
 
@@ -16,7 +17,7 @@ public class AddMonsterCommand implements Command {
 
     public static Command from(String[] parts) {
         if (parts.length != 4) {
-            return () -> System.out.println("Usage: addmonster <type> <x> <y>");
+            return () -> System.out.println(Ansi.BLUE+"Usage: addmonster <type> <x> <y>"+Ansi.RESET);
         }
 
         String monsterType = parts[1].toLowerCase();
@@ -24,7 +25,7 @@ public class AddMonsterCommand implements Command {
                 && !monsterType.equals("nazgul")
                 && !monsterType.equals("urukhai")) {
             return () -> System.out.println(
-                    "Unknown monster: " + monsterType + " (expected: goblin, nazgul, urukhai)");
+                    Ansi.RED+"Unknown monster: " + monsterType + " (expected: goblin, nazgul, urukhai)"+Ansi.RESET);
         }
 
         try {
@@ -32,14 +33,14 @@ public class AddMonsterCommand implements Command {
             int y = Integer.parseInt(parts[3]);
             return new AddMonsterCommand(new Position(x, y), monsterType);
         } catch (NumberFormatException e) {
-            return () -> System.out.println("Invalid coordinates. Usage: addmonster <type> <x> <y>");
+            return () -> System.out.println(Ansi.RED+"Invalid coordinates. Usage: addmonster <type> <x> <y>"+Ansi.RESET);
         }
     }
 
     @Override
     public void execute() {
         GameFacade facade = GameFacade.getInstance();
-        EditResult result = facade.addMonster(pos, monsterType); // ✅ guard phase
+        EditResult result = facade.addMonster(pos, monsterType); //  guard phase
         System.out.println(result.message);
     }
 

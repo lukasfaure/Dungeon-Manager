@@ -1,4 +1,5 @@
 package fr.communautedelanneau.dungeon.tui.commands;
+import fr.communautedelanneau.dungeon.tui.render.Ansi;
 
 public class UnknownCommand implements Command {
 
@@ -10,6 +11,6 @@ public class UnknownCommand implements Command {
 
     @Override
     public void execute() {
-        System.out.println("Unknown command: " + cmd + " (type 'help').");
+        System.out.println(Ansi.RED+"Unknown command: " + cmd + " (type 'help')."+Ansi.RESET);
     }
 }

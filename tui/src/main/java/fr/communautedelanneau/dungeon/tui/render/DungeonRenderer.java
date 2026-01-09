@@ -15,9 +15,9 @@ public final class DungeonRenderer {
         Grid grid = dungeon.grid();
 
         // Convention projet : grille fixe 32x32
-        if (grid.width() != DUNGEON_SIZE || grid.height() != DUNGEON_SIZE) {
-            System.out.println("[WARNING] Dungeon size is " + grid.width() + "x" + grid.height() + ", expected 32x32.");
-        }
+        //if (grid.width() != DUNGEON_SIZE || grid.height() != DUNGEON_SIZE) {
+            //System.out.println(Ansi.RED+"[WARNING] Dungeon size is " + grid.width() + "x" + grid.height() + ", expected 32x32."+Ansi.RESET);
+        //}
 
         System.out.println();
         System.out.println("Dungeon Manager — TUI");

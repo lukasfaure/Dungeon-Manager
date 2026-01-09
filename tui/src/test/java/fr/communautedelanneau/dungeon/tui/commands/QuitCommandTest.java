@@ -22,7 +22,7 @@ class QuitCommandTest {
 
         String out = TestConsole.captureStdout(() -> new QuitCommand(controller).execute());
 
-        assertTrue(out.contains("Bye."));
+        assertTrue(out.contains("Ténèbres soient, le donjon s'endort."));
         assertTrue(controller.stopped, "stop() should have been called");
     }
 }

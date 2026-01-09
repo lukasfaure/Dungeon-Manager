@@ -46,7 +46,7 @@ public final class SymbolMapper {
                   E = EntryTile
                   T = TreasureTile
                   H = Hero
-                  M = Monster (only one)
+                  M = Monster
                 """;
     }
 }
