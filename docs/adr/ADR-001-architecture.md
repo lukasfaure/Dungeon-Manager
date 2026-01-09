@@ -62,7 +62,7 @@ Le module `core` expose un point d’entrée unique : `GameFacade`.
 Responsabilités de `GameFacade` :
 - fournir un **point d’accès unique** aux couches UI ;
 - orchestrer les cas d’usage (édition du donjon, lancement d’une vague, sauvegarde et chargement) ;
-- déléguer l’exécution à des services spécialisés (`DungeonEditorService`, `WaveSimulator`, `DungeonRepository`, etc.).
+- déléguer l’exécution à des services spécialisés (`DungeonEditorService`, `WaveEditorService`, `GamePersistence`, etc.).
 
 Ce choix suit le principe **GRASP Controller** : les interfaces ne manipulent pas directement le modèle de domaine.
 
@@ -78,11 +78,11 @@ Le domaine est structuré autour des concepts suivants :
 Chaque `Cell` contient :
 - exactement une `Tile` ;
 - au plus un occupant de type `Occupant` (héros) ;
-- zéro ou plusieurs `Monster` (monstres empilables).
+- au plus un `Monster` (monstre sur la case).
 
-Ce choix simplifie la gestion des déplacements des héros tout en autorisant des comportements plus riches via l’empilement des monstres.
+Ce choix simplifie la gestion des déplacements des héros tout en laissant la possibilité d’étendre le modèle (ex. monstres empilables) plus tard.
 
-- La taille de la grille est fixée à 32×32 afin de simplifier les règles, l’IA et le rendu UI.
+- La grille est carrée (NxN), initialisée en **8×8** et redimensionnable (pas de 2, min 4×4).
 
 ---
 
@@ -90,9 +90,9 @@ Ce choix simplifie la gestion des déplacements des héros tout en autorisant de
 L’application des effets liés aux tuiles est réalisée via le pattern **Visitor**.
 
 Décision :
-- chaque `Tile` expose une méthode `accept(TileEffectVisitor visitor, Occupant occupant, Cell cell)` ;
-- `TileEffectVisitor` définit une méthode `visit(...)` pour chaque type concret de `Tile` (`FloorTile`, `TrapTile`, `WallTile`, etc.) ;
-- lors de la simulation, `WaveSimulator` déclenche l’application des effets en appelant `tile.accept(visitor, hero, cell)`.
+- chaque `Tile` expose une méthode `accept(TileVisitor visitor, Cell cell)` ;
+- `TileVisitor` définit une méthode `visit(...)` pour chaque type concret de `Tile` (`FloorTile`, `TrapTile`, `WallTile`, etc.) ;
+- lors d’un déplacement, `MoveManager` déclenche l’application des effets en appelant `tile.accept(visitor, cell)`.
 
 Objectifs :
 - éviter l’utilisation de conditions (`if` / `switch`) dans la simulation ;
@@ -104,7 +104,7 @@ Objectifs :
 ### 5) Services métier et règles
 Les règles sont encapsulées dans des services dédiés :
 - `DungeonEditorService` : placement et retrait de `Tile`, validations et gestion du budget d’édition.
-- `PlacementValidator` : validation des contraintes (hors grille, tuiles spéciales, budget insuffisant, etc.).
+- validations principalement portées par `DungeonEditorService` (hors-grille, tuiles spéciales, budget insuffisant, etc.).
 - Le calcul du score est volontairement isolé dans un service dédié (`ScoreService`).
 - Le moteur de simulation (`WaveManager`) ne fait que produire des données factuelles
 (`WaveResult`), sans logique de scoring.
@@ -117,21 +117,23 @@ Ces composants correspondent au principe **GRASP Pure Fabrication** afin d’am�
 ### 6) Simulation et IA
 Le déplacement des héros repose sur le pattern **Strategy** :
 - `MoveStrategy` (interface) ;
-- `ShortestPathStrategy` ;
+- `BfsStrategy` ;
+- `DijkstraStrategy` ;
 - `SafestPathStrategy`.
 
-Notre version implémente deux stratégies effectives :
+Notre version fournit notamment :
 - une stratégie BFS (distance minimale),
-- une stratégie Dijkstra (coût minimal, ex. pièges).
+- une stratégie Dijkstra (coût minimal, ex. pièges),
+- une stratégie “safest” (estimation de danger : pièges + menace des monstres).
 
 Ces stratégies sont interchangeables sans modifier la simulation,
 conformément au pattern **Strategy**.
 
 
-La simulation est portée par `WaveSimulator` :
+La simulation est portée par `WaveEditorService` (préparation + simulation) et `WaveManager` :
 - boucle de tours ;
-- application des effets via `TileEffectVisitor` ;
-- résolution des interactions (ex. combat avec des `Monster`) ;
+- application des effets via `TileVisitor` (au déplacement) ;
+- résolution des interactions (ex. combats) ;
 - détection des conditions d’arrêt.
 
 Cette organisation permet l’ajout de nouvelles stratégies sans modification du moteur de simulation.
@@ -143,9 +145,9 @@ Les interfaces (TUI et Web) doivent refléter l’état courant du jeu (déplace
 
 Décision :
 - le module `core` prévoit un mécanisme d’événements de jeu basé sur le pattern **Observer**, destiné à notifier les interfaces des changements d'état du moteur.
-- le moteur (`GameFacade`, `WaveSimulator`) joue le rôle de **Subject** (Observable) ;
+- le moteur (`GameFacade` via `GameState`) joue le rôle de **Subject** (Observable) ;
 - les couches UI (TUI, Web) jouent le rôle d’**Observers** ;
-- le `core` publie des événements métier (ex. `HeroMoved`, `HeroDamaged`, `HeroDied`, `WaveEnded`) sans dépendre des classes d’UI.
+- le `core` publie des événements de haut niveau (début/fin de vague, tour joué, changement d’état) sans dépendre des classes d’UI.
 
 Objectifs :
 - découpler totalement `core` des interfaces (faible couplage) ;
@@ -159,25 +161,19 @@ Conséquences :
 
 ---
 
-### 8) Usage de Singletons
-Les classes suivantes sont implémentées sous forme de Singleton :
-- `Dungeon` : représente le donjon courant ;
-- `GameFacade` : point d’accès unique au moteur pour les interfaces.
+### 8) Gestion de l’état (pas de Singleton)
+Les Singletons pour `Dungeon` / `GameFacade` ont été envisagés mais ne sont pas utilisés dans l’implémentation actuelle : chaque interface instancie sa propre `GameFacade` au démarrage.
 
-Motivations :
-- le jeu manipule un état global unique (un donjon actif à un instant donné) ;
-- simplification de l’intégration entre TUI, Web et moteur.
-
-Contraintes :
-- les Singletons ne doivent pas contenir de logique métier complexe ;
-- l’état doit pouvoir être réinitialisé ou remplacé (chargement, tests).
+Objectifs :
+- garder un état explicitement porté par des instances (tests plus simples) ;
+- éviter un état global implicite difficile à réinitialiser.
 
 ---
 
 ### 9) Persistance
 La persistance est isolée derrière :
-- l’interface `DungeonRepository` ;
-- l’implémentation `JsonDungeonRepository`.
+- l’interface `GamePersistence` ;
+- l’implémentation `DungeonJsonPersistence`.
 
 Le format JSON est retenu pour sa simplicité, sa lisibilité et sa compatibilité avec l’interface Web.
 
@@ -213,14 +209,13 @@ pas automatiquement de re-rendu.
     - `HeroCreator` : un creator par type de héros (Factory Method)
     - `TileCreator` : factory centralisée pour les tuiles (objets passifs)
     - `MonsterCreator` : factory centralisée pour les monstres
-  - Pure Fabrication : `WaveSimulator`, `PlacementValidator`, `JsonDungeonRepository`
+  - Pure Fabrication : `WaveEditorService`, `WaveSimulationService`, `DungeonJsonPersistence`
 
 - **Design Patterns**
   - Facade : `GameFacade`
   - Strategy : `MoveStrategy`
   - Factory : création de `Tile` et d’entités
-  - Visitor : `TileEffectVisitor`
-  - Singleton : `Dungeon`, `GameFacade`
+  - Visitor : `TileVisitor`
   - Observer : notification des changements d’état du moteur vers TUI et Web
 
 
@@ -259,7 +254,7 @@ Option non retenue.
 
 ### Négatives / points de vigilance
 - Visitor : ajout d’un nouveau type de `Tile` implique une mise à jour du visitor ;
-- Singleton : attention à la gestion de l’état lors des tests.
+- état : attention à la réinitialisation (chargement, tests, reset).
 
 ---
 
@@ -269,7 +264,6 @@ Option non retenue.
 
 ## Date
 DAY 2
-
 
 
 
