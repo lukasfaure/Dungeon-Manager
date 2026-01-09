@@ -1,16 +1,10 @@
 package fr.communautedelanneau.dungeon.tui.render;
 
 import fr.communautedelanneau.dungeon.core.model.Cell;
-import fr.communautedelanneau.dungeon.core.model.monster.Goblin;
 import fr.communautedelanneau.dungeon.core.model.monster.Monster;
-import fr.communautedelanneau.dungeon.core.model.monster.Nazgul;
-import fr.communautedelanneau.dungeon.core.model.monster.Urukhai;
-import fr.communautedelanneau.dungeon.core.model.tile.EntryTile;
-import fr.communautedelanneau.dungeon.core.model.tile.FloorTile;
 import fr.communautedelanneau.dungeon.core.model.tile.Tile;
-import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
-import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
-import fr.communautedelanneau.dungeon.core.model.tile.WallTile;
+import fr.communautedelanneau.dungeon.core.model.monster.MonsterType;
+import fr.communautedelanneau.dungeon.core.model.tile.TileType;
 
 
 
@@ -22,17 +16,13 @@ public final class SymbolMapper {
       if (cell.getOccupant() != null) return 'H';
       if (cell.getMonsters() != null) {
         Monster monster = cell.getMonsters();
-        if (monster instanceof Goblin) return 'G';
-        if (monster instanceof Nazgul) return 'N';
-        if (monster instanceof Urukhai) return 'U';
+        MonsterType type = MonsterType.tryFromId(monster.type());
+        if (type != null) return type.symbol();
+        return 'M';
        }
         Tile tile = cell.getTile();
-
-        if (tile instanceof EntryTile) return 'E';
-        if (tile instanceof TreasureTile) return 'T';
-        if (tile instanceof WallTile) return '#';
-        if (tile instanceof TrapTile) return '^';
-        if (tile instanceof FloorTile) return '.';
+        TileType type = TileType.tryFromTile(tile);
+        if (type != null) return type.symbol();
 
         return '?'; // tuile inconnue (extension future)
     }
@@ -46,7 +36,9 @@ public final class SymbolMapper {
                   E = EntryTile
                   T = TreasureTile
                   H = Hero
-                  M = Monster (only one)
+                  G = Goblin
+                  N = Nazgul
+                  U = Urukhai
                 """;
     }
 }

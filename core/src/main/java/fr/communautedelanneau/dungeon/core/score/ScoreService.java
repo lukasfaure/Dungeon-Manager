@@ -2,13 +2,25 @@ package fr.communautedelanneau.dungeon.core.score;
 
 public final class ScoreService {
 
-    public int computeScore(WaveResult r) {
-        int base = 0;
-        base += 100 * r.heroesKilled();
-        base += r.explorationPoints();
-        if (r.treasureReached()) {
-            return Math.max(0, base / 10);
+    private static final int HERO_KILL_POINTS = 100;
+    private static final int DEFENSE_BONUS = 200;
+    private static final int COST_DIVISOR = 2;
+
+    public int computeScore(WaveResult r, int constructionCost) {
+        int score = 0;
+        score += HERO_KILL_POINTS * r.heroesKilled();
+        score += r.explorationPoints();
+        if (!r.treasureReached()) {
+            score += DEFENSE_BONUS;
         }
-        return base;
+        score -= Math.max(0, constructionCost) / COST_DIVISOR;
+
+        if (score < 0) {
+            score = 0;
+        }
+        if (r.treasureReached()) {
+            score = score / 10;
+        }
+        return score;
     }
 }

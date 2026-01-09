@@ -6,21 +6,30 @@ import java.util.List;
 import fr.communautedelanneau.dungeon.core.edit.DungeonEditorService;
 import fr.communautedelanneau.dungeon.core.factory.monster.DefaultMonsterCreator;
 import fr.communautedelanneau.dungeon.core.factory.monster.MonsterCreator;
+import fr.communautedelanneau.dungeon.core.factory.tile.DefaultTileCreator;
+import fr.communautedelanneau.dungeon.core.factory.tile.TileCreator;
 import fr.communautedelanneau.dungeon.core.model.Cell;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
 import fr.communautedelanneau.dungeon.core.model.Grid;
 import fr.communautedelanneau.dungeon.core.model.Position;
 import fr.communautedelanneau.dungeon.core.model.manager.BudgetManager;
 import fr.communautedelanneau.dungeon.core.model.monster.Monster;
-import fr.communautedelanneau.dungeon.core.model.tile.EntryTile;
-import fr.communautedelanneau.dungeon.core.model.tile.FloorTile;
+import fr.communautedelanneau.dungeon.core.model.monster.MonsterType;
 import fr.communautedelanneau.dungeon.core.model.tile.Tile;
-import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
-import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
-import fr.communautedelanneau.dungeon.core.model.tile.WallTile;
+import fr.communautedelanneau.dungeon.core.model.tile.TileType;
 
 public class DungeonMapper {
+    private final TileCreator tileCreator;
+    private final MonsterCreator monsterCreator;
 
+    public DungeonMapper() {
+        this(new DefaultTileCreator(), new DefaultMonsterCreator());
+    }
+
+    public DungeonMapper(TileCreator tileCreator, MonsterCreator monsterCreator) {
+        this.tileCreator = tileCreator;
+        this.monsterCreator = monsterCreator;
+    }
 
     // Sauvegarde du donjon
     public DungeonSaveDto toDto(Dungeon dungeon) {
@@ -34,7 +43,7 @@ public class DungeonMapper {
                 Monster monster = cell.getMonsters();
                 MonsterSaveDto monsterDto = null;
                 if (monster != null) {
-                    monsterDto = new MonsterSaveDto(monster.type(),monster.getPortee(),monster.getCost(), monster.getHp());
+                    monsterDto = new MonsterSaveDto(monster.type(), monster.getPortee(), monster.getCost(), monster.getHp());
                 }
 
                 cellDtos.add(new CellSaveDto(x, y, tileToDto(cell.getTile()), monsterDto));
@@ -65,14 +74,11 @@ public class DungeonMapper {
             dungeon.grid().cellAt(pos).setTile(tile);
             if (c.monster != null) {
                 MonsterSaveDto mDto = c.monster;
-                MonsterCreator creator = new DefaultMonsterCreator();
-                Monster monster = switch (mDto.type) {
-                    case "goblin" -> creator.createGoblin();
-                    case "nazgul" -> creator.createNazgul();
-                    case "urukhai" -> creator.createUrukhai();
-                    default -> null;
-                };
-                dungeon.grid().cellAt(pos).addMonster(monster);
+                MonsterType type = MonsterType.tryFromId(mDto.type);
+                if (type != null) {
+                    Monster monster = type.create(monsterCreator);
+                    dungeon.grid().cellAt(pos).addMonster(monster);
+                }
             }
         }
 
@@ -81,25 +87,24 @@ public class DungeonMapper {
 
     // Sauvegarde Tuile
     private TileSaveDto tileToDto(Tile tile) {
-    String type = tile.type();
-    int cost = tile.cost(); // On récupère le coût depuis le modèle
+    TileType type = TileType.fromTile(tile);
+    int cost = tile.cost();
 
     return switch (type) {
-        case "FloorTile" -> new FloorTileDto(cost);
-        case "WallTile" -> new WallTileDto(cost);
-        case "EntryTile" -> new EntryTileDto(cost);
-        case "TreasureTile" -> new TreasureTileDto(cost);
-        case "TrapTile" -> new TrapTileDto(((TrapTile) tile).damage(), cost);
-        default -> throw new IllegalArgumentException("Type inconnu : " + type);
+        case FLOOR -> new FloorTileDto(cost);
+        case WALL -> new WallTileDto(cost);
+        case ENTRY -> new EntryTileDto(cost);
+        case TREASURE -> new TreasureTileDto(cost);
+        case TRAP -> new TrapTileDto(((fr.communautedelanneau.dungeon.core.model.tile.TrapTile) tile).damage(), cost);
     };
 }
 
     private Tile dtoToTile(TileSaveDto dto) {
-        if (dto instanceof TrapTileDto t) return new TrapTile();
-        if (dto instanceof WallTileDto t) return new WallTile(); // Le coût est souvent géré en interne par WallTile
-        if (dto instanceof FloorTileDto t) return new FloorTile();
-        if (dto instanceof EntryTileDto t) return new EntryTile();
-        if (dto instanceof TreasureTileDto t) return new TreasureTile();
+        if (dto instanceof TrapTileDto t) return tileCreator.createTrap();
+        if (dto instanceof WallTileDto t) return tileCreator.createWall();
+        if (dto instanceof FloorTileDto t) return tileCreator.createFloor();
+        if (dto instanceof EntryTileDto t) return tileCreator.createEntry();
+        if (dto instanceof TreasureTileDto t) return tileCreator.createTreasure();
         throw new IllegalArgumentException("Unknown tile dto: " + dto.getClass());
     }
 

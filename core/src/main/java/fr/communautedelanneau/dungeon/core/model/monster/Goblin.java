@@ -17,6 +17,6 @@ public class Goblin extends Monster {
 
     @Override
     public String type(){
-        return "goblin";
+        return MonsterType.GOBLIN.id();
     }
 }

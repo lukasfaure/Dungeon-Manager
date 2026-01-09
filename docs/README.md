@@ -41,9 +41,9 @@ Le projet met l’accent sur :
   - **plus court chemin** (BFS),
   - **chemin le moins dangereux** (Dijkstra, basé sur un coût)
 - Calcul et affichage d’un **score de vague** :
-  - exploration,
   - héros éliminés,
-  - pénalité si le trésor est atteint
+  - coût de construction,
+  - bonus si le trésor est protégé / pénalité si atteint
 - Sauvegarde et chargement du donjon (format texte)
 
 ### 🔧 Fonctionnalités optionnelles / extensions

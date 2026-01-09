@@ -13,7 +13,7 @@ public class EntryTile implements Tile {
 
     @Override
     public String type() {
-        return "EntryTile";
+        return TileType.ENTRY.webId();
     }
 
     @Override

@@ -12,7 +12,7 @@ public class TreasureTile implements Tile {
 
     @Override
     public String type() {
-        return "TreasureTile";
+        return TileType.TREASURE.webId();
     }
 
     @Override

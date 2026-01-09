@@ -12,7 +12,7 @@ public class WallTile implements Tile {
 
     @Override
     public String type() {
-        return "WallTile";
+        return TileType.WALL.webId();
     }
 
     @Override
