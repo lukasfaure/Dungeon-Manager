@@ -17,7 +17,7 @@ class HeroAiServiceTest {
 
     @BeforeEach
     void setup() {
-        dungeon = Dungeon.createDefault(); // 32x32
+        dungeon = Dungeon.createDefault(); // 8x8 par défaut
         moveManager = new MoveManager(dungeon);
     }
 

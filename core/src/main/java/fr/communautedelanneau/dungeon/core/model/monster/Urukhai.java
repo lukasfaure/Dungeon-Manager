@@ -19,6 +19,6 @@ public class Urukhai extends Monster {
 
     @Override
     public String type(){
-        return "urukhai";
+        return MonsterType.URUKHAI.id();
     }
 }

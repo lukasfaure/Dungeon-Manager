@@ -9,7 +9,7 @@
 ## 🧭 Contexte
 
 Le jeu *Dungeon Manager* repose sur une **simulation de vagues de héros** traversant un donjon.  
-À la fin (ou pendant) une vague, il est nécessaire de :
+À la fin (ou pendant) d’une vague, il est nécessaire de :
 
 - mesurer la performance de la défense du donjon,
 - fournir un **score** au joueur,

@@ -2,22 +2,18 @@ package fr.communautedelanneau.dungeon.core.edit;
 
 import fr.communautedelanneau.dungeon.core.factory.monster.DefaultMonsterCreator;
 import fr.communautedelanneau.dungeon.core.factory.monster.MonsterCreator;
+import fr.communautedelanneau.dungeon.core.factory.monster.MonsterRegistry;
 import fr.communautedelanneau.dungeon.core.factory.tile.DefaultTileCreator;
 import fr.communautedelanneau.dungeon.core.factory.tile.TileCreator;
+import fr.communautedelanneau.dungeon.core.factory.tile.TileRegistry;
 import fr.communautedelanneau.dungeon.core.model.Cell;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
-import fr.communautedelanneau.dungeon.core.model.Grid;
 import fr.communautedelanneau.dungeon.core.model.Position;
 import fr.communautedelanneau.dungeon.core.model.manager.BudgetManager;
 import fr.communautedelanneau.dungeon.core.model.monster.Monster;
 import fr.communautedelanneau.dungeon.core.model.strategy.DefaultExpansionStrategy;
-import fr.communautedelanneau.dungeon.core.model.strategy.ExpansionStrategy;
-import fr.communautedelanneau.dungeon.core.model.tile.EntryTile;
-import fr.communautedelanneau.dungeon.core.model.tile.FloorTile;
 import fr.communautedelanneau.dungeon.core.model.tile.Tile;
-import fr.communautedelanneau.dungeon.core.model.tile.TrapTile;
-import fr.communautedelanneau.dungeon.core.model.tile.TreasureTile;
-import fr.communautedelanneau.dungeon.core.model.tile.WallTile;
+import fr.communautedelanneau.dungeon.core.model.tile.TileType;
 
 public class DungeonEditorService {
 
@@ -25,19 +21,34 @@ public class DungeonEditorService {
     private BudgetManager budgetManager;
     private final int initialBudget;
     private final int initialSize;
+    private final TileCreator tileCreator;
+    private final TileRegistry tileRegistry;
+    private final MonsterRegistry monsterRegistry;
+    private final GridResizer gridResizer;
 
     private int totalExpansionCost = 0; // cout de resize
-    private final ExpansionStrategy expansionStrategy = new DefaultExpansionStrategy();
 
     public DungeonEditorService(Dungeon dungeon, BudgetManager budgetManager) {
+        this(dungeon, budgetManager, new DefaultTileCreator(), new DefaultMonsterCreator());
+    }
+
+    public DungeonEditorService(Dungeon dungeon, BudgetManager budgetManager, TileCreator tileCreator, MonsterCreator monsterCreator) {
         this.dungeon = dungeon;
         this.budgetManager = budgetManager;
         this.initialBudget = budgetManager.remaining();
         this.initialSize = dungeon.grid().width();
+        this.tileCreator = tileCreator;
+        this.tileRegistry = new TileRegistry(tileCreator);
+        this.monsterRegistry = new MonsterRegistry(monsterCreator);
+        this.gridResizer = new GridResizer(new DefaultExpansionStrategy());
     }
 
     public BudgetManager budgetManager() {
         return this.budgetManager;
+    }
+
+    public int constructionCost() {
+        return Math.max(0, initialBudget - budgetManager.remaining());
     }
 
     public Dungeon dungeon() {
@@ -48,12 +59,10 @@ public class DungeonEditorService {
         int width = this.dungeon.grid().width();
         int height = this.dungeon.grid().height();
 
-        var creator = new DefaultTileCreator();
-
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 Cell cell = this.dungeon.grid().cellAt(new Position(x, y));
-                cell.setTile(creator.createFloor());
+                cell.setTile(tileCreator.createFloor());
                 cell.setOccupant(null);
                 cell.clearMonsters();
             }
@@ -64,8 +73,8 @@ public class DungeonEditorService {
             Position treasurePos = new Position(width - 1, height - 1);
             this.dungeon.setEntry(entryPos);
             this.dungeon.setTreasure(treasurePos);
-            this.dungeon.grid().cellAt(entryPos).setTile(creator.createEntry());
-            this.dungeon.grid().cellAt(treasurePos).setTile(creator.createTreasure());
+            this.dungeon.grid().cellAt(entryPos).setTile(tileCreator.createEntry());
+            this.dungeon.grid().cellAt(treasurePos).setTile(tileCreator.createTreasure());
         }
 
         this.budgetManager = new BudgetManager(initialBudget - totalExpansionCost);
@@ -77,12 +86,12 @@ public class DungeonEditorService {
     }
 
     public EditResult upgradeSize() { //+2x2 -cout
-        int cost = expansionStrategy.getCost();
+        int cost = gridResizer.getExpansionCost();
         if (!budgetManager.canSpend(cost)) {
             return new EditResult("Pas assez de budget pour agrandir !", false);
         }
 
-        int newSize = expansionStrategy.getSize(dungeon.grid().width());
+        int newSize = gridResizer.getExpandedSize(dungeon.grid().width());
 
         this.totalExpansionCost += cost;
         resizeGrid(newSize);
@@ -92,17 +101,18 @@ public class DungeonEditorService {
 
     public EditResult downgradeSize() { //-2x2 + remboursement
         if (dungeon.grid().width() <= 4) return new EditResult("Taille minimale atteinte", false);
-        int cost = expansionStrategy.getCost();
+        int cost = gridResizer.getExpansionCost();
         this.totalExpansionCost -= cost;
         
-        int newSize = expansionStrategy.getReducedSize(dungeon.grid().width());
+        int newSize = gridResizer.getReducedSize(dungeon.grid().width());
         resizeGrid(newSize);
-        return new EditResult("Réduction en " + newSize + "x" + newSize + " (10 remboursés)", true);
+        // on considère qu'on récupère le coût d'expansion précédent
+        this.budgetManager.refund(cost);
+        return new EditResult("Réduction en " + newSize + "x" + newSize + " (remboursement de " + cost + ")", true);
     }
 
     private void resizeGrid(int size) {
-        Grid newGrid = new Grid(size, size);
-        this.dungeon.updateGrid(newGrid);
+        gridResizer.resize(dungeon, size);
         resetDungeon();
     }
 
@@ -122,13 +132,13 @@ public class DungeonEditorService {
         }
 
         // Création des tuiles et ajout dans dungeon
-        //System.out.println("DEBUG DungeonEditor ligne 40 : tileid : ");
         Cell cell = this.dungeon.grid().cellAt(pos);
         Monster monster = cell.getMonsters();
         Tile tile = cell.getTile();
+        TileType tileType = TileType.fromTile(tile);
 
         // Si la case est déjà autre chose que le sol, alors on peut pas mettre 2 choses
-        if(!tile.type().equals("FloorTile")) {
+        if (tileType != TileType.FLOOR) {
             return new EditResult("Déjà un objet sur la case : (" + x + "," + y + ") :( , veuillez le remove avant d'en placer un autre !", false);
         }
 
@@ -138,86 +148,34 @@ public class DungeonEditorService {
 
         }
 
-        Tile newTile = switch (tileId) {
-            case "floor" -> new FloorTile();
-            case "trap" -> new TrapTile();
-            case "wall" -> new WallTile();
-            // Assure-toi que ces classes sont bien importées ou utilise ta TileCreator
-            case "entry" -> new EntryTile();
-            case "treasure" -> new TreasureTile();
-            default -> null;
-        };
+        String normalized = TileRegistry.normalizeKey(tileId);
+        Tile newTile;
+        try {
+            newTile = tileRegistry.create(tileId);
+        } catch (IllegalArgumentException e) {
+            return new EditResult(e.getMessage(), false);
+        }
+        int cost = newTile.cost();
 
-    // Gestion d'erreur si le type n'existe pas
-    if (newTile == null) {
-        return new EditResult("Type de tuile inconnu : " + tileId, false);
-    }
-    int cost = newTile.cost();
+        // On met à jour le buget
+        if (!this.budgetManager.canSpend(cost)) {
+            return new EditResult("Pas assez de budget ! (Coût: " + cost + ", Reste: " + budgetManager.remaining() + ")", false);
+        }
+        this.budgetManager.spend(cost);
 
-    // On met à jour le buget
-    if (!this.budgetManager.canSpend(cost)) {
-        return new EditResult("Pas assez de budget ! (Coût: " + cost + ", Reste: " + budgetManager.remaining() + ")", false);
-    }
-    this.budgetManager.spend(cost);
+        if ("entry".equals(normalized)) {
+            dungeon.placeEntry(cell.getPosition(), tileCreator);
+        } else if ("treasure".equals(normalized)) {
+            dungeon.placeTreasure(cell.getPosition(), tileCreator);
+        } else {
+            cell.setTile(newTile);
+        }
 
-    if (tileId.equals("entry")) {
-        remove_entry(); // Retire l'ancienne
-        place_new_entry(cell); // Met à jour la coordonnée dans Dungeon
-    } else if (tileId.equals("treasure")) {
-        remove_treasure(); // Retire l'ancien
-        place_new_treasure(cell); // Met à jour la coordonnée dans Dungeon
-    } else {
-        cell.setTile(newTile);
+        // On retourne le succès
+
+        return new EditResult("Succès : " + normalized + " placé. (Reste : " + this.budgetManager.remaining() + ")", true);
     }
 
-    // On retourne le succès
-
-    return new EditResult("Succès : " + tileId + " placé. (Reste : " + this.budgetManager.remaining() + ")", true);
-    }
-
-    // Retire l'ancienne entry
-    private void remove_entry() {
-
-        // On récupere sa case pour la retirer
-        Position position_old_entry = dungeon.entry();
-        Cell old_cell = dungeon.grid().cellAt(position_old_entry);
-        TileCreator creator = new DefaultTileCreator();
-        Tile floor = creator.createFloor();
-
-        // Remplacement par une case floor
-        old_cell.setTile(floor);
-
-    }
-
-    public void place_new_entry(Cell new_cell) {
-        TileCreator creator = new DefaultTileCreator(); 
-        Tile entry = creator.createEntry();
-
-        new_cell.setTile(entry);
-        dungeon.setEntry(new_cell.getPosition());
-    }
-
-    // Retire l'ancienne entry
-    private void remove_treasure() {
-
-        // On récupere sa case pour la retirer
-        Position position_old_treasure = dungeon.treasure();
-        Cell old_cell = dungeon.grid().cellAt(position_old_treasure);
-        TileCreator creator = new DefaultTileCreator();
-        Tile floor = creator.createFloor();
-
-        // Remplacement par une case floor
-        old_cell.setTile(floor);
-
-    }
-
-    public void place_new_treasure(Cell new_cell) {
-        TileCreator creator = new DefaultTileCreator(); 
-        Tile treasure = creator.createTreasure();
-
-        new_cell.setTile(treasure);
-        dungeon.setTreasure(new_cell.getPosition());
-    }
 
     public EditResult remove(Position pos) {
 
@@ -239,37 +197,21 @@ public class DungeonEditorService {
         Cell cell = this.dungeon.grid().cellAt(pos);
         Tile tile = cell.getTile();
         Monster monsters = cell.getMonsters();
-        FloorTile floor = new FloorTile();
+        Tile floor = tileCreator.createFloor();
+        TileType tileType = TileType.fromTile(tile);
 
-        switch (tile.type()) {
-            case "FloorTile" -> {
-                cost = tile.cost();
-                cell.setTile(floor);
-
-                //System.out.println("DEBUG DungeonEditor ligne 76 : " + floor.type());
-            }
-
-            case "TrapTile" -> {
-                cost = tile.cost();
-                cell.setTile(floor);
-
-                //System.out.println("DEBUG DungeonEditor ligne 76 : " + tile.type());
-            }
-
-            case "WallTile" -> {
-                cost = tile.cost();
-                cell.setTile(floor);
-
-                //System.out.println("DEBUG DungeonEditor ligne 76 : " + wall.type());
-            }
-
-            case "EntryTile" -> {
+        if (!tileType.isRemovable()) {
+            if (tileType == TileType.ENTRY) {
                 return new EditResult("Impossible de supprimer l'entrée ! Cependant vous pouvez la déplacer via le mot-clé \"place entry x y\"", false);
             }
-
-            case "TreasureTile" -> {
+            if (tileType == TileType.TREASURE) {
                 return new EditResult("Impossible de supprimer le trésor ! Cependant vous pouvez la déplacer via le mot-clé \"place treasure x y\"", false);
             }
+        }
+
+        if (tileType != TileType.FLOOR) {
+            cost = tile.cost();
+            cell.setTile(floor);
         }
 
         // La liste est vide, aucun monstre n'est présent
@@ -279,18 +221,12 @@ public class DungeonEditorService {
             cost = monster.getCost();
         }
 
-     // 4. On met à jour le budget
-    this.budgetManager.refund(cost);
+        // 4. On met à jour le budget
+        this.budgetManager.refund(cost);
 
-    // 5. On retourne le succès
-    return new EditResult("Succès : " + tile.type() + " retiré. (Reste : " + this.budgetManager.remaining() + ")", true);
+        // 5. On retourne le succès
+        return new EditResult("Succès : " + tile.type() + " retiré. (Reste : " + this.budgetManager.remaining() + ")", true);
     }
-
-
-
-
-
-
 
     public EditResult placeMonster(Position pos, String monsterType) {
         
@@ -310,26 +246,24 @@ public class DungeonEditorService {
         Cell cell = this.dungeon.grid().cellAt(pos);
         Monster monster = cell.getMonsters();
         Tile tile = cell.getTile();
+        TileType tileType = TileType.fromTile(tile);
 
-        if(!tile.type().equals("FloorTile")) {
+        if (tileType != TileType.FLOOR) {
             return new EditResult("Déjà un objet sur la case : (" + x + "," + y + ") :( , veuillez le remove avant de placer un" + tile.type() + " !", false);
         }
 
 
-        MonsterCreator creator = new DefaultMonsterCreator();
-
-      
         if(monster != null) {
             return new EditResult("Déjà un monstre sur la case : (" + x + "," + y + ") :( , veuillez remove le " + monster.type() + "avant de poser un " + monsterType + "!", false);
         }
-        Monster new_monster = switch (monsterType) {
-            case "goblin" -> creator.createGoblin();
-            case "nazgul" -> creator.createNazgul();
-            case "urukhai" -> creator.createUrukhai();
-            default -> null;
-        };
+        Monster new_monster;
+        try {
+            new_monster = monsterRegistry.create(monsterType);
+        } catch (IllegalArgumentException e) {
+            return new EditResult(e.getMessage(), false);
+        }
 
-        int cost = new_monster.getCost(); 
+        int cost = new_monster.getCost();
 
         // Vérification du budget
         if (!this.budgetManager.canSpend(cost)) {

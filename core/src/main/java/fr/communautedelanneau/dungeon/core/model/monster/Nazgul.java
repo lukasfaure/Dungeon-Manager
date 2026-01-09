@@ -17,6 +17,6 @@ public class Nazgul extends Monster {
 
     @Override
     public String type(){
-        return "nazgul";
+        return MonsterType.NAZGUL.id();
     }
 }

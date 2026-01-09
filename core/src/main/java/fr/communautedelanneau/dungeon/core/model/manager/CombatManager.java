@@ -2,9 +2,10 @@ package fr.communautedelanneau.dungeon.core.model.manager;
 
 import fr.communautedelanneau.dungeon.core.model.Cell;
 import fr.communautedelanneau.dungeon.core.model.Dungeon;
-import fr.communautedelanneau.dungeon.core.model.Grid;
 import fr.communautedelanneau.dungeon.core.model.Occupant;
 import fr.communautedelanneau.dungeon.core.model.Position;
+import fr.communautedelanneau.dungeon.core.model.Grid;
+import fr.communautedelanneau.dungeon.core.model.PositionFinder;
 import fr.communautedelanneau.dungeon.core.model.hero.Hero;
 import fr.communautedelanneau.dungeon.core.model.monster.Monster;
 
@@ -55,7 +56,7 @@ public class CombatManager {
     l'héro attaque !!!
     */
     public void handleHeroAttack(Hero hero) {
-        Position hPos = findHeroPosition(hero);
+        Position hPos = PositionFinder.findHeroPosition(dungeon, hero);
         if (hPos == null) return;
         Cell cell = dungeon.grid().cellAt(hPos);
         Monster m = cell.getMonsters();
@@ -65,14 +66,4 @@ public class CombatManager {
         }
     }
 
-    private Position findHeroPosition(Hero h) {
-        Grid g = dungeon.grid();
-        for (int y = 0; y < g.height(); y++) {
-            for (int x = 0; x < g.width(); x++) {
-                Position p = new Position(x, y);
-                if (g.cellAt(p).getOccupant() == h) return p;
-            }
-        }
-        return null;
-    }
 }

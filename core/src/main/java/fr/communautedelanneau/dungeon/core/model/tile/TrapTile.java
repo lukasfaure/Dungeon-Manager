@@ -25,7 +25,7 @@ public class TrapTile implements Tile {
     */
     @Override
     public String type() {
-        return "TrapTile";
+        return TileType.TRAP.webId();
     }
 
     @Override
@@ -41,5 +41,15 @@ public class TrapTile implements Tile {
     @Override
     public void accept(TileVisitor visitor, Cell cell) {
         visitor.visit(this, cell);
+    }
+
+    @Override
+    public boolean isConsumable() {
+        return true;
+    }
+
+    @Override
+    public Tile consume(fr.communautedelanneau.dungeon.core.factory.tile.TileCreator tileCreator) {
+        return tileCreator.createFloor();
     }
 }

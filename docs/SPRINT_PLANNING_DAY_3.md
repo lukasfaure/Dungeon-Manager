@@ -54,11 +54,11 @@ L’interface Web est **hors périmètre principal** de ce sprint (travail prép
   - mort des héros,
   - arrivée au trésor,
   - arrêt de la simulation
-- Orchestration via `WaveSimulator` et `GameFacade`
+- Orchestration via `WaveEditorService` / `WaveManager` et `GameFacade`
 
 ### 🧠 Intelligence artificielle
-- Stabiliser la stratégie **ShortestPathStrategy**
-- Implémenter une deuxième stratégie (ex. chemin le moins dangereux)
+- Stabiliser la stratégie **BFS** (`BfsStrategy`)
+- Implémenter une deuxième stratégie (ex. `DijkstraStrategy` / `SafestPathStrategy`)
 - Sélection dynamique de la stratégie au lancement d’une vague
 
 ### 🖥️ Interface Terminal (TUI)

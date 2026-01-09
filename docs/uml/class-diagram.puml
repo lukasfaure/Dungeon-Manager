@@ -7,18 +7,15 @@ hide circle
 ' (Optionnel mais aide beaucoup certains renderers)
 !pragma layout smetana
 
-' Evite les soucis de generics Java dans PlantUML
-class "List<Monster>" as ListOfMonster
-
 ' ===== CORE =====
 package "core.app" {
-  class GameFacade <<Facade, Singleton>> {
-    - static instance : GameFacade
+  class GameFacade <<Facade>> {
     - dungeon : Dungeon
     - editor : DungeonEditorService
-    + getInstance() : GameFacade
+    - waveEditor : WaveEditorService
     + dungeon() : Dungeon
     + editor() : DungeonEditorService
+    + waveEditor() : WaveEditorService
   }
 }
 
@@ -41,8 +38,8 @@ package "core.model" {
   class Cell {
     - position : Position
     - tile : Tile
-    - heroOccupant : Occupant
-    - monsters : ListOfMonster
+    - occupant : Occupant
+    - monster : Monster
     + isEmpty() : boolean
   }
 
@@ -76,25 +73,15 @@ package "core.model.tile" {
   class EntryTile
   class TreasureTile
 
-  class TileTypes <<utility>> {
-    + FLOOR : String
-    + WALL : String
-    + TRAP : String
-    + ENTRY : String
-    + TREASURE : String
-  }
-
-  class TileFactory <<utility>> {
-    + create(type : String) : Tile
-  }
+  enum TileType
 }
 
 package "core.model.hero" {
   abstract class Hero {
     - hp : int
-    - moveStrategy : MoveStrategy
     + attack() : int
-    + damage(d : int) : void
+    + applyDamage(d : int) : void
+    + type() : String
   }
 
   class Aragorn
@@ -109,36 +96,41 @@ package "core.model.monster" {
     - cost : int
     + attack() : int
     + applyDamage(d : int) : void
+    + type() : String
   }
 
   class Goblin
   class Urukhai
   class Nazgul
+
+  enum MonsterType
 }
 
 package "core.model.visitor" {
   interface TileVisitor {
-    + visit(t : Tile, cell : Cell) : void
+    + visit(t : FloorTile, cell : Cell) : void
+    + visit(t : TrapTile, cell : Cell) : void
+    + visit(t : WallTile, cell : Cell) : void
+    + visit(t : EntryTile, cell : Cell) : void
+    + visit(t : TreasureTile, cell : Cell) : void
   }
 
-  class DamageVisitor {
-    - damage : int
-  }
+  class DamageVisitor
 }
 
 package "core.edit" {
   class DungeonEditorService {
-    - dungeon : Dungeon
-    - remainingBudget : int
-    + place(pos : Position, tile : Tile) : EditResult
+    + place(tileId : String, pos : Position) : EditResult
     + remove(pos : Position) : EditResult
+    + placeMonster(pos : Position, type : String) : EditResult
   }
 
   class EditResult {
     + success : boolean
-    + code : String
     + message : String
   }
+
+  class WaveEditorService
 }
 
 package "core.ai" {
@@ -146,13 +138,18 @@ package "core.ai" {
     + nextMove(d : Dungeon, from : Position, target : Position) : Position
   }
 
-  class ShortestPathStrategy
+  class BfsStrategy
+  class DijkstraStrategy
+  class SafestPathStrategy
+  class MoveStrategyRegistry
+  class HeroAiService
 }
 
 ' ===== TUI =====
 package "tui" {
   class Main
   class TuiController
+  class CommandParser
 }
 
 package "tui.commands" {
@@ -160,6 +157,17 @@ package "tui.commands" {
   class ShowCommand
   class PlaceCommand
   class RemoveCommand
+  class AddMonsterCommand
+  class StartCommand
+  class NextTurnCommand
+  class StrategyCommand
+  class SaveCommand
+  class LoadCommand
+  class ScoreCommand
+  class ResizeCommand
+  class GameRemoveCommand
+  class HelpCommand
+  class QuitCommand
 }
 
 package "tui.render" {
@@ -167,15 +175,10 @@ package "tui.render" {
   class SymbolMapper
 }
 
-package "tui.adapter" {
-  class TileIdAdapter <<Adapter>> {
-    + toTileType(tileId : String) : String
-  }
-}
-
 ' ===== WEB =====
 package "web" {
   class WebServer
+  class WebGameObserver
 }
 
 package "web.controller" {
@@ -206,7 +209,6 @@ Cell o-- Position
 Cell o-- Tile
 Cell o-- Occupant
 Cell o-- Monster
-Cell ..> ListOfMonster
 
 Tile <|.. FloorTile
 Tile <|.. WallTile
@@ -226,14 +228,13 @@ Monster <|-- Urukhai
 Monster <|-- Nazgul
 
 TileVisitor <|.. DamageVisitor
-MoveStrategy <|.. ShortestPathStrategy
-Hero --> MoveStrategy
+MoveStrategy <|.. BfsStrategy
+MoveStrategy <|.. DijkstraStrategy
+MoveStrategy <|.. SafestPathStrategy
+HeroAiService --> MoveStrategy
 
-TileFactory ..> Tile
-TileIdAdapter ..> TileTypes
-TileFactory ..> TileTypes
-
-TuiController --> Command
+TuiController --> CommandParser
+CommandParser --> Command
 ShowCommand ..> GameFacade
 PlaceCommand ..> GameFacade
 RemoveCommand ..> GameFacade
@@ -249,12 +250,13 @@ DungeonController --> EditResultDto
 WebSymbolMapper ..> Cell
 
 note right of Grid
-Convention projet : 32x32
+Par défaut : 8x8
+Redimensionnable : pas de 2 (min 4x4)
 end note
 
 note right of SymbolMapper
-Mapping de symboles uniquement UI
-(core sans symbol()).
+Symboles ASCII utilisés par la TUI
+(`TileType` / `MonsterType` + mapping UI).
 end note
 
 @enduml
