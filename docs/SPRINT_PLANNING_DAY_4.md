@@ -95,7 +95,7 @@ Le core est considéré comme fonctionnel : seules des corrections ciblées sont
 ## ✅ Critères de succès du sprint
 
 Le sprint est considéré comme réussi si :
-- le projet build et se lance facilement (`mvn clean package`, puis `java -jar ...`) ;
+- le projet build et se lance facilement (`mvn clean package`, puis `mvn -pl tui -am exec:java` ou `mvn -pl web -am exec:java`) ;
 - une vague complète est démontrable (TUI ou Web) ;
 - le budget et le score sont visibles et cohérents ;
 - BFS et Dijkstra sont utilisables et différenciés ;
@@ -122,3 +122,6 @@ Le sprint est considéré comme réussi si :
 ---
 
 
+Ce sprint planning définit des objectifs prévisionnels et non des engagements stricts.
+Au cours du sprint, certaines tâches prévues ont pu être réévaluées, reportées ou abandonnées au profit d’autres travaux jugés plus prioritaires (stabilisation, intégration, corrections imprévues, améliorations transverses).
+Les réalisations effectives sont détaillées dans la Sprint Retrospective correspondante.

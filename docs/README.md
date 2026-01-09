@@ -37,14 +37,15 @@ Le projet met l’accent sur :
 - Gestion d’un **budget de construction**
 - Simulation complète de **vagues de héros**
 - Déroulement **tour par tour**
-- Deux stratégies d’IA distinctes :
-  - **plus court chemin** (BFS),
-  - **chemin le moins dangereux** (Dijkstra, basé sur un coût)
+- Trois stratégies d’IA disponibles :
+  - **plus court chemin** (`bfs`, Web : "Chasse du Labyrinthe"),
+  - **chemin le moins dangereux** (`dijkstra`, Web : "Marche des Ombres", basé sur un coût),
+  - **safest** (`safest`, Web : "Chemin du Templier", pièges + menace des monstres)
 - Calcul et affichage d’un **score de vague** :
   - héros éliminés,
   - coût de construction,
   - bonus si le trésor est protégé / pénalité si atteint
-- Sauvegarde et chargement du donjon (format texte)
+- Sauvegarde et chargement du donjon (format **JSON**) dans `core/saves/*.json`
 
 ### 🔧 Fonctionnalités optionnelles / extensions
 
@@ -63,7 +64,7 @@ Le projet propose **plusieurs interfaces**, toutes connectées au même moteur m
 ### 🖥️ Interface Terminal (TUI)
 
 - Affichage ASCII de la grille
-- Commandes clavier
+- Commandes **textuelles** (CLI)
 - Simulation pas à pas
 - Affichage :
   - de l’état du donjon,
@@ -109,7 +110,7 @@ docs/ → documentation
 
 ### Patrons de conception utilisés
 
-- **Strategy** : stratégies d’IA (BFS, Dijkstra)
+- **Strategy** : stratégies d’IA (BFS `bfs` / Web : "Chasse du Labyrinthe", Dijkstra `dijkstra` / Web : "Marche des Ombres", Safest `safest` / Web : "Chemin du Templier")
 - **Facade / Controller** : orchestration des actions
 - **Factory / Creator** : création des entités
 - **Observer** (ou équivalent) : propagation des changements vers les vues
@@ -120,11 +121,14 @@ docs/ → documentation
 
 Les héros utilisent des stratégies interchangeables :
 
-- **Stratégie “plus court chemin” (BFS)**  
+- **Stratégie “plus court chemin”** (BFS — `bfs`, Web : "Chasse du Labyrinthe")  
   - minimise le nombre de cases parcourues
 
-- **Stratégie “chemin le moins dangereux” (Dijkstra)**  
+- **Stratégie “chemin le moins dangereux”** (Dijkstra — `dijkstra`, Web : "Marche des Ombres")  
   - minimise un **coût global** (ex : pièges)
+
+- **Stratégie “safest”** (`safest`, Web : "Chemin du Templier")  
+  - minimise une estimation de “danger” (pièges + menace des monstres)
 
 Le choix de la stratégie peut être effectué **au lancement d’une vague**.
 
@@ -138,7 +142,7 @@ Des **tests unitaires** sont fournis pour le module `core`, couvrant notamment :
 - les combats,
 - la gestion des vagues,
 - le calcul du score,
-- le comportement des IA (BFS / Dijkstra),
+- le comportement des IA (BFS `bfs` / Web : "Chasse du Labyrinthe", Dijkstra `dijkstra` / Web : "Marche des Ombres", Safest `safest` / Web : "Chemin du Templier"),
 - l’intégration minimale TUI.
 
 ### Lancer les tests
@@ -168,7 +172,7 @@ Ce document détaille :
 
 ### Prérequis
 
-- **Java 21** (OpenJDK / Temurin)
+- **Java 17+** (OpenJDK / Temurin)
 - **Maven 3.9+**
 - Un navigateur web (pour l’interface Web)
 ### Compilation
@@ -179,21 +183,23 @@ mvn clean package
 ### Lancement de l'interface Terminal 
 
 ```bash
-java -jar tui/target/tui.jar
+mvn -pl tui -am exec:java
 ```
 
 ### Lancement de l'interface Web
 
 ```bash
-java -jar web/target/web.jar
+mvn -pl web -am exec:java
 ```
+Puis ouvrir `http://localhost:4567`.
 ## 📂 Documentation
 
 Toute la documentation du projet est disponible dans :
 
 docs/
 ├── adr/                     # Architecture Decision Records
-├── UML/                     # diagrammes UML
+├── uml/                     # diagrammes UML
+├── ui-sketches.md            # croquis / notes UI
 ├── IA_USAGE.md              # journal d’usage de l’IA
 ├── ROADMAP.md               # vision globale
 ├── SPRINT_PLANNING_DAY_X.md

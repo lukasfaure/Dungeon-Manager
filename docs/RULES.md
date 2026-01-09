@@ -9,7 +9,7 @@ Votre rôle est de concevoir un parcours défensif sur une grille 2D pour empêc
 
 ## 2. Le Donjon
 
-**La Grille** : Le jeu se déroule sur une grille 2D (par défaut 32x32).
+**La Grille** : Le jeu se déroule sur une grille 2D (par défaut 8x8) redimensionnable (par pas de 2, min 4x4).
 **Points d'intérêt** : Le donjon comporte obligatoirement une case "Entrée" (départ des héros) et une case "Trésor" (objectif des héros).
 **Budget de construction** : Vous disposez d'un budget initial. Chaque élément placé déduit un coût de ce total.
     **Éléments de construction** :
@@ -25,9 +25,10 @@ Votre rôle est de concevoir un parcours défensif sur une grille 2D pour empêc
 
 ## 4. Intelligences Artificielles (IA)
 
-Avant chaque vague, le joueur choisit la stratégie de déplacement des héros:
-**Plus court chemin** : Utilise un algorithme (type BFS ou Dijkstra) pour atteindre le trésor le plus rapidement possible.
-**Le moins dangereux** : Cherche un chemin en pénalisant les cases piégées, quitte à faire un détour pour préserver ses PV.
+Avant chaque vague, le joueur choisit la stratégie de déplacement des héros :
+**Plus court chemin (`bfs`, Web : "Chasse du Labyrinthe")** : Cherche un chemin de distance minimale (BFS).
+**Le moins dangereux (`dijkstra`, Web : "Marche des Ombres")** : Cherche un chemin en minimisant un coût global (ex : pièges).
+**Safest (`safest`, Web : "Chemin du Templier")** : Cherche un chemin en minimisant une estimation de danger (pièges + menace des monstres).
 
 ## 5. Déroulement d'une Vague et Score
 
